@@ -17,4 +17,20 @@ public class TermMatcherTests
     {
         await Assert.That(TermMatcher.Find(text, terms).ToArray()).IsEquivalentTo(expected);
     }
+
+    [Test]
+    public async Task Find_TermCDoesNotMatchInsideCSharp()
+    {
+        await Assert.That(TermMatcher.Find("пишу на C# и C++", ["C"]).ToArray()).IsEmpty();
+        await Assert.That(TermMatcher.Find("сервис на Node.js и C/C++", ["Node", "C"]).ToArray()).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("Отправили MT103.", new[] { "MT103" })]
+    [Arguments("MT103, затем MT202", new[] { "MT103", "MT202" })]
+    [Arguments("это C. А потом C/ и C", new[] { "C", "C", "C" })]
+    public async Task Find_SentencePunctuationAfterTerm_StillMatches(string text, string[] expected)
+    {
+        await Assert.That(TermMatcher.Find(text, ["MT103", "MT202", "C"]).ToArray()).IsEquivalentTo(expected);
+    }
 }
