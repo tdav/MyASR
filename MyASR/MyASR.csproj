@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Resource Include="icon.ico" />
+    <EmbeddedResource Include="Assets\terms.builtin.txt" LogicalName="MyASR.terms.builtin.txt" />
     <Using Include="System.IO" />
   </ItemGroup>
 

@@ -7,6 +7,8 @@ namespace MyASR.Terms;
 /// <summary>Built-in dictionary merged with the personal file, which is reloaded when its write time changes.</summary>
 public sealed class TermDictionaryStore
 {
+    private const string BuiltinResourceName = "MyASR.terms.builtin.txt";
+
     private const string Template =
         "# Личный словарь терминов MyASR.\r\n" +
         "# Формат строки: канон | алиас, алиас\r\n" +
@@ -44,6 +46,15 @@ public sealed class TermDictionaryStore
                 return current;
             }
         }
+    }
+
+    /// <summary>Text of the dictionary embedded into the assembly (Assets\terms.builtin.txt).</summary>
+    public static string ReadBuiltin()
+    {
+        using var stream = typeof(TermDictionaryStore).Assembly.GetManifestResourceStream(BuiltinResourceName)
+            ?? throw new InvalidOperationException($"Embedded resource {BuiltinResourceName} was not found");
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd();
     }
 
     private void EnsureTemplate()
