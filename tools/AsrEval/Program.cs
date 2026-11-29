@@ -9,8 +9,8 @@ using MyASR.Terms;
 
 var positional = new List<string>();
 string? modelId = null, termsPath = null;
-float boost = 0f;
-int beam = 0;
+float boost = TermBiasing.DefaultBoostPerChar;
+int beam = TermBiasing.DefaultBeamWidth;
 try
 {
     for (var i = 0; i < args.Length; i++)
@@ -45,10 +45,14 @@ var model = modelId is null
     : ModelCatalog.All.Single(m => m.Id == modelId);
 if (model.Kind != AsrEngineKind.RnnT)
     throw new ArgumentException("Select a GigaAM RNN-T model.");
-var dictionaryTerms = termsPath is null || termsPath.Equals("none", StringComparison.OrdinalIgnoreCase)
-    ? []
-    : TermDictionary.Parse(File.ReadAllText(termsPath, Encoding.UTF8)).Entries.Select(e => e.Canonical).ToArray();
-using var engine = GigaAmRnnTEngine.Create(new ModelPaths(ModelRoot.Resolve(), model));
+var dictionary = termsPath is null || termsPath.Equals("none", StringComparison.OrdinalIgnoreCase)
+    ? null
+    : TermDictionary.Parse(File.ReadAllText(termsPath, Encoding.UTF8));
+var dictionaryTerms = dictionary?.Entries.Select(e => e.Canonical).ToArray() ?? [];
+// With a dictionary, a model that supports biasing decodes the final text with the biased beam.
+using var engine = GigaAmRnnTEngine.Create(new ModelPaths(ModelRoot.Resolve(), model),
+    dictionary is null ? null : () => dictionary, boost, beam);
+var decoder = dictionary is not null && dictionary.Entries.Count > 0 && model.SupportsTermBiasing ? "beam" : "greedy";
 var rows = new List<Clip>();
 foreach (var line in File.ReadLines(manifest, Encoding.UTF8))
 {
@@ -96,7 +100,8 @@ var summary = new {
     termRecall = rows.Sum(r => r.TermsExpected) == 0 ? (double?)null
         : rows.Sum(r => r.TermsFound) / (double)rows.Sum(r => r.TermsExpected),
     falseTerms = rows.Sum(r => r.FalseTerms),
-    terms = termsPath, boost, beam // boost/beam take effect after Task 12
+    terms = termsPath, decoder,
+    boost = decoder == "beam" ? boost : (float?)null, beam = decoder == "beam" ? beam : (int?)null
 };
 var options = new JsonSerializerOptions { WriteIndented = true,
     Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) };

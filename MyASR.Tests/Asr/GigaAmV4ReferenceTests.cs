@@ -3,6 +3,7 @@ using MyASR.Asr;
 using MyASR.Audio;
 using MyASR.Features;
 using MyASR.Models;
+using MyASR.Terms;
 
 namespace MyASR.Tests.Asr;
 
@@ -65,6 +66,33 @@ public class GigaAmV4ReferenceTests
         var cer = EditDistance(text, want) / (double)want.Length;
         await Assert.That(cer).IsLessThanOrEqualTo(0.02);
     }
+
+    [Test]
+    public async Task Int8_Beam_MatchesGreedyOnTermFreeClip()
+    {
+        var paths = OpenOrSkip(ModelCatalog.GigaAmV4E2eInt8);
+        var vocab = Vocabulary.Load(paths.File(GigaAmFiles.Vocab));
+        using var network = new OnnxRnnTNetwork(paths.File(GigaAmFiles.Encoder),
+            paths.File(GigaAmFiles.Decoder), paths.File(GigaAmFiles.Joint), vocab.BlankIndex);
+        var maxSymbols = paths.Model.MaxSymbolsPerStep;
+        var mel = new MelSpectrogramExtractor().Extract(LoadAudio());
+        var duration = TimeSpan.FromSeconds(1);
+
+        var greedy = new RnnTGreedyDecoder(network, vocab, maxSymbols).Decode(mel, duration).Text;
+        var beam = new RnnTBeamDecoder(network, vocab, TermBiasing.DefaultBeamWidth, maxSymbols);
+        var empty = ContextGraph.Build([], vocab.Characters(), TermBiasing.DefaultBoostPerChar);
+        var builtin = ContextGraph.Build(
+            TermDictionary.Parse(TermDictionaryStore.ReadBuiltin()).Entries.Select(e => e.Canonical),
+            vocab.Characters(), TermBiasing.DefaultBoostPerChar);
+
+        await Assert.That(builtin.IsEmpty).IsFalse();
+        await Assert.That(beam.Decode(mel, duration, empty).Text).IsEqualTo(greedy);
+        // No term is spoken here, so biasing must not change a single word (WER 0 against greedy).
+        await Assert.That(Words(beam.Decode(mel, duration, builtin).Text)).IsEqualTo(Words(greedy));
+    }
+
+    private static string Words(string text) =>
+        string.Join(' ', text.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static ModelPaths OpenOrSkip(ModelDescriptor model)
     {

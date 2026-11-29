@@ -151,7 +151,11 @@ public sealed class AsrService(
                 {
                     cancellation.ThrowIfCancellationRequested();
                     engine ??= engineFactory(CurrentModel);
-                    decoded = engine.Transcribe(pcm.AsSpan(0, length), TimeSpan.FromSeconds(length / (double)SampleRate));
+                    var audio = pcm.AsSpan(0, length);
+                    var audioDuration = TimeSpan.FromSeconds(length / (double)SampleRate);
+                    decoded = engine is IPassAwareEngine passAware
+                        ? passAware.Transcribe(audio, audioDuration, DecodePass.Preview)
+                        : engine.Transcribe(audio, audioDuration);
                 }
                 finally { engineLock.Release(); }
 

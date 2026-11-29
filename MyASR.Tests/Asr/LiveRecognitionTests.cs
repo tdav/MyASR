@@ -131,4 +131,33 @@ public class LiveRecognitionTests
             await Assert.That(preview).IsEqualTo("три");
         await Assert.That(service.State).IsEqualTo(AsrState.Idle);
     }
+
+    // Answers with the pass it was asked for.
+    private sealed class PassEngine : IPassAwareEngine
+    {
+        public AsrResult Transcribe(ReadOnlySpan<float> pcm, TimeSpan duration) =>
+            Transcribe(pcm, duration, DecodePass.Final);
+        public AsrResult Transcribe(ReadOnlySpan<float> pcm, TimeSpan duration, DecodePass pass) =>
+            new(pass.ToString(), duration, TimeSpan.Zero);
+        public void Dispose() { }
+    }
+
+    [Test]
+    public async Task PreviewUsesPreviewPass_FinalUsesFinalPass()
+    {
+        var mic = new LiveMic();
+        using var service = new AsrService(mic, _ => new PassEngine(), ModelCatalog.Default);
+        var previews = Channel.CreateUnbounded<string>();
+        var finals = new ConcurrentQueue<AsrResult>();
+        service.PreviewReady += text => previews.Writer.TryWrite(text);
+        service.ResultReady += finals.Enqueue;
+
+        service.StartCapture("0");
+        mic.Append(0.25f, 8, trailingSilenceSeconds: 1);
+        var preview = await previews.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
+        await service.StopAndRecognizeAsync().WaitAsync(Timeout);
+
+        await Assert.That(preview).IsEqualTo(nameof(DecodePass.Preview));
+        await Assert.That(finals.Single().Text).IsEqualTo(nameof(DecodePass.Final));
+    }
 }

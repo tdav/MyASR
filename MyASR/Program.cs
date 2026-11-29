@@ -45,9 +45,13 @@ internal static class Program
         services.AddSingleton<Func<ModelDescriptor, IAsrEngine>>(sp =>
         {
             var pathsFor = sp.GetRequiredService<Func<ModelDescriptor, ModelPaths>>();
+            var store = sp.GetRequiredService<TermDictionaryStore>();
+            // Read on every final decode, so toggling terms or editing terms.txt applies to the next result.
+            Func<TermDictionary?> terms = () => settings.TermsEnabled ? store.Current : null;
             return descriptor => descriptor.Kind switch
             {
-                AsrEngineKind.RnnT => GigaAmRnnTEngine.Create(pathsFor(descriptor)),
+                AsrEngineKind.RnnT => GigaAmRnnTEngine.Create(pathsFor(descriptor), terms,
+                    logger: sp.GetService<ILogger<GigaAmRnnTEngine>>()),
                 AsrEngineKind.Whisper => WhisperOnnxEngine.Create(pathsFor(descriptor)),
                 _ => throw new NotSupportedException($"Движок {descriptor.Kind} ещё не реализован.")
             };
