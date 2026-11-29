@@ -52,4 +52,4 @@ Thumbs.db
 .superpowers/
 
 # Claude Code session checklists
-.claude/process/
+**/.claude/process/
