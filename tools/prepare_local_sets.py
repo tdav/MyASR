@@ -148,10 +148,11 @@ def read_blocks(path):
         match = HEADER.match(line)
         if match:
             current = {"id": match.group(1), "span": match.group(2), "split": match.group(3),
-                       "reference": UNKNOWN, "terms": "", "v3": "", "v4": ""}
+                       "reference": UNKNOWN, "terms": "", "checked": "нет", "v3": "", "v4": ""}
             blocks[current["id"]] = current
         elif current is not None:
             for key, prefix in (("reference", "ЭТАЛОН:"), ("terms", "ТЕРМИНЫ:"),
+                                ("checked", "ПРОВЕРЕНО:"),
                                 ("v3", "- v3:"), ("v4", "- v4:")):
                 if line.startswith(prefix):
                     current[key] = line[len(prefix):].strip()
@@ -161,10 +162,12 @@ def read_blocks(path):
 def write_blocks(path, blocks):
     lines = ["# sample2 — разметка на слух", "",
              "Правьте ТОЛЬКО строки `ЭТАЛОН:` и `ТЕРМИНЫ:` (термины через `|`). `???` — блок пропускается при build.",
+             "Когда блок выверен на слух, поставьте `ПРОВЕРЕНО: да` — build берёт ТОЛЬКО такие блоки, hints их не меняет.",
              "Строки `- v3:` / `- v4:` — подсказки моделей, их не трогать. Повторный `cut` сохраняет правки.", ""]
     for block in blocks:
         lines += [f"## {block['id']} [{block['span']}] SPLIT={block['split']}",
                   f"ЭТАЛОН: {block['reference']}", f"ТЕРМИНЫ: {block['terms']}",
+                  f"ПРОВЕРЕНО: {block['checked']}",
                   f"- v3: {block['v3']}", f"- v4: {block['v4']}", ""]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
@@ -194,7 +197,8 @@ def cut_sample2():
             else:
                 blocks[clip_id] = {"id": clip_id, "span": f"{stamp(begin)}–{stamp(end)}",
                                    "split": "dev" if begin < DEV_FRACTION * total else "test",
-                                   "reference": UNKNOWN, "terms": "", "v3": "", "v4": ""}
+                                   "reference": UNKNOWN, "terms": "", "checked": "нет",
+                                   "v3": "", "v4": ""}
         print(f"{name}: {len(clips)} clips")
     orphans = [key for key in existing if key not in blocks]
     for key in orphans:  # never drop already-edited blocks
@@ -236,11 +240,11 @@ def hints(arguments):
         if block is None:
             continue
         text = flat(clip["Hypothesis"])
-        unedited = block["reference"] in (UNKNOWN, "", block["v3"], block["v4"])
+        unedited = not is_verified(block) and block["reference"] in (UNKNOWN, "", block["v3"], block["v4"])
         block[label] = text
+        applied += 1
         if unedited and (label == "v4" or not block["v4"]):
             block["reference"] = text or UNKNOWN
-        applied += 1
     write_blocks(review, list(blocks.values()))
     print(f"{label}: {applied} of {len(blocks)} blocks updated")
 
@@ -255,29 +259,56 @@ def write_manifest(path, rows):
     print(f"{path.relative_to(ROOT)}: {len(rows)} rows")
 
 
+def is_verified(block):
+    return block["checked"].strip().lower() == "да"
+
+
+def comedy_blocks():
+    """Yield (number, reference, verified) per block of Comedy_Club.ref.md; the file is only read."""
+    current = None
+    for line in COMEDY_REF.read_text(encoding="utf-8-sig").splitlines():
+        match = REF_HEADER.match(line)
+        if match:
+            if current:
+                yield current
+            current = [match.group(1), "", False]
+        elif current is not None:
+            if line.startswith("ЭТАЛОН:"):
+                current[1] = flat(line[len("ЭТАЛОН:"):])
+            elif line.startswith("ПРОВЕРЕНО:"):
+                current[2] = line[len("ПРОВЕРЕНО:"):].strip().lower() == "да"
+    if current:
+        yield current
+
+
 def build(_):
     rows = {"dev": [], "test": []}
+    skipped, empty = 0, []
     for block in read_blocks(OUT / "sample2" / "review.md").values():
         reference = flat(block["reference"])
-        if reference in ("", UNKNOWN) or "???" in reference:
+        if reference in ("", UNKNOWN) or "???" in reference or not is_verified(block):
+            skipped += 1
             continue
         terms = "|".join(t for t in (flat(p) for p in block["terms"].split("|")) if t)
         rows[block["split"]].append(manifest_row(f"clips/{block['id']}.wav", reference, terms))
     write_manifest(OUT / "sample2" / "dev.tsv", rows["dev"])
     write_manifest(OUT / "sample2" / "test.tsv", rows["test"])
+    print(f"sample2: {len(rows['dev']) + len(rows['test'])} included, {skipped} skipped (unverified or ???)")
+    empty += [name for name in ("dev", "test") if not rows[name]]
 
-    comedy, number = [], None
-    for line in COMEDY_REF.read_text(encoding="utf-8-sig").splitlines():
-        match = REF_HEADER.match(line)
-        if match:
-            number = match.group(1)
-        elif number is not None and line.startswith("ЭТАЛОН:"):
-            reference = flat(line[len("ЭТАЛОН:"):])
-            clip = f"cc_{number}.wav"
-            if reference and "???" not in reference and (OUT / "comedy" / "clips" / clip).exists():
-                comedy.append(manifest_row(f"clips/{clip}", reference, ""))
-            number = None
+    comedy, skipped = [], 0
+    for number, reference, verified in comedy_blocks():
+        clip = f"cc_{number}.wav"
+        if verified and reference and "???" not in reference and (OUT / "comedy" / "clips" / clip).exists():
+            comedy.append(manifest_row(f"clips/{clip}", reference, ""))
+        else:
+            skipped += 1
     write_manifest(OUT / "comedy" / "all.tsv", comedy)
+    print(f"comedy: {len(comedy)} included, {skipped} skipped (unverified or ???)")
+    if not comedy:
+        empty.append("comedy")
+    if empty:
+        print(f"NOTE: empty manifest(s) {', '.join(empty)}: nothing verified yet (set 'ПРОВЕРЕНО: да').")
 
 
 def main():
