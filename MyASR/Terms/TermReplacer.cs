@@ -6,19 +6,24 @@ namespace MyASR.Terms;
 /// Rewrites aliases to their canonical spelling, using the <see cref="TermMatcher"/> rules
 /// (word boundaries, case-insensitive, ё = е, multi-word aliases, longest match wins).
 /// A canonical with a Latin letter is also rewritten to its exact spelling («postgresql» → «PostgreSQL»);
-/// a canonical without one is reached only through its aliases.
+/// a Cyrillic-only canonical still takes part in matching (so it wins over a shorter alias inside it)
+/// but its text is left as written, and it is reached for rewriting only through its aliases.
 /// </summary>
 public sealed class TermReplacer
 {
     private readonly Dictionary<string, string> needles = new(StringComparer.Ordinal);
+    private readonly HashSet<string> keepAsWritten = new(StringComparer.Ordinal);
 
     public TermReplacer(TermDictionary dictionary)
     {
         ArgumentNullException.ThrowIfNull(dictionary);
         // Canonicals first: text already spelled as some canonical keeps that canonical, which keeps Apply idempotent.
         foreach (var entry in dictionary.Entries)
-            if (HasLatinLetter(entry.Canonical))
-                needles.TryAdd(TermMatcher.Normalize(entry.Canonical), entry.Canonical);
+        {
+            var key = TermMatcher.Normalize(entry.Canonical);
+            if (needles.TryAdd(key, entry.Canonical) && !HasLatinLetter(entry.Canonical))
+                keepAsWritten.Add(key);
+        }
         foreach (var entry in dictionary.Entries)
             foreach (var alias in entry.Aliases)
                 needles.TryAdd(TermMatcher.Normalize(alias), entry.Canonical);
@@ -38,7 +43,10 @@ public sealed class TermReplacer
         var position = 0;
         foreach (var (start, length, term) in hits)
         {
-            result.Append(source, position, start - position).Append(term);
+            result.Append(source, position, start - position);
+            if (keepAsWritten.Contains(TermMatcher.Normalize(source.Substring(start, length))))
+                result.Append(source, start, length);
+            else result.Append(term);
             position = start + length;
         }
         return result.Append(source, position, source.Length - position).ToString();

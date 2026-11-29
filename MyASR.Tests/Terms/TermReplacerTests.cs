@@ -98,4 +98,20 @@ public class TermReplacerTests
 
         await Assert.That(changed).IsEmpty();
     }
+
+    [Test]
+    public async Task Apply_AliasInsideCyrillicCanonical_NotDuplicated()
+    {
+        await Assert.That(Apply("Банк России | банк", "в банк россии")).IsEqualTo("в банк россии");
+    }
+
+    [Test]
+    public async Task Apply_IsIdempotent_WithCyrillicCanonicalAndWordAlias()
+    {
+        var replacer = new TermReplacer(TermDictionary.Parse("Банк России | банк"));
+        var once = replacer.Apply("в банк и в банк россии");
+
+        await Assert.That(once).IsEqualTo("в Банк России и в банк россии");
+        await Assert.That(replacer.Apply(once)).IsEqualTo(once);
+    }
 }
