@@ -83,9 +83,11 @@ public sealed class RnnTBeamDecoder : IBiasedRnnTDecoder
             foreach (var (node, acoustic) in active) Merge(ended, node, acoustic);
 
             beam = Prune(ended);
+            // Register the whole path of every survivor: with "a" and "axc" in the beam but "ax"
+            // pruned, re-extending "a" by x then c must reach the same "ax" and "axc" nodes.
             children.Clear();
             foreach (var (node, _) in beam)
-                if (node.Parent is { } parent) children[(parent, node.Token)] = node;
+                for (var n = node; n.Parent is { } parent && children.TryAdd((parent, n.Token), n); n = parent) { }
         }
 
         var best = beam[0];

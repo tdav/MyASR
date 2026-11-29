@@ -116,6 +116,49 @@ public class RnnTBeamDecoderTests
         await Assert.That(beam).IsEqualTo(greedy);
     }
 
+    // The state carries an id of the whole token sequence, so the test sees each sequence's Predict calls.
+    private sealed class SequenceNetwork(int frameCount, Func<int, int, float[]> logitsFor) : IRnnTNetwork
+    {
+        private readonly Dictionary<(int Parent, int Token), int> ids = [];
+        public Dictionary<int, int> PredictsPerSequence { get; } = [];
+        public int BlankIndex => Blank;
+        public int EncoderFrames(float[,] mel, out float[][] frames)
+        {
+            frames = new float[frameCount][];
+            for (var i = 0; i < frameCount; i++) frames[i] = [i];
+            return frameCount;
+        }
+        public RnnTState InitialState() => new([0f], [0f]);
+        public (float[] pred, RnnTState next) Predict(int token, RnnTState state)
+        {
+            var key = ((int)state.H[0], token);
+            if (!ids.TryGetValue(key, out var id)) ids[key] = id = ids.Count + 1;
+            PredictsPerSequence[id] = PredictsPerSequence.GetValueOrDefault(id) + 1;
+            return ([token], new RnnTState([id], [0f]));
+        }
+        public float[] Joint(float[] encFrame, float[] pred) => logitsFor((int)encFrame[0], (int)pred[0]);
+        public void Dispose() { }
+    }
+
+    [Test]
+    public async Task Beam_PrunedAncestor_ReusedWhenPathIsRebuilt()
+    {
+        // Frame 0 ends with "a" and "axc" in a width-2 beam while "ax" (weak blank) is pruned.
+        // Frame 1 rebuilds a -> x -> c: it must reach the same nodes, not a second copy of "axc".
+        var network = new SequenceNetwork(2, (frame, last) => (frame, last) switch
+        {
+            (0, Blank) => Peak(A),
+            (_, A) => Logits((Blank, 2.0f), (X, 2.2f)),
+            (_, X) => Peak(C),
+            _ => Peak(Blank)
+        });
+        var text = new RnnTBeamDecoder(network, MakeVocab(), beamWidth: 2, maxSymbolsPerStep: 5)
+            .Decode(new float[1, 1], TimeSpan.FromSeconds(1), Graph()).Text;
+
+        await Assert.That(text).IsEqualTo(" axc");
+        await Assert.That(network.PredictsPerSequence.Values.Max()).IsEqualTo(1);
+    }
+
     [Test]
     public async Task Beam_CapsSymbolsPerFrame()
     {

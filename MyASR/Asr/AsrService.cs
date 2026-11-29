@@ -153,8 +153,9 @@ public sealed class AsrService(
                     engine ??= engineFactory(CurrentModel);
                     var audio = pcm.AsSpan(0, length);
                     var audioDuration = TimeSpan.FromSeconds(length / (double)SampleRate);
+                    // A chunk about to be committed becomes final text, so it gets the final pass.
                     decoded = engine is IPassAwareEngine passAware
-                        ? passAware.Transcribe(audio, audioDuration, DecodePass.Preview)
+                        ? passAware.Transcribe(audio, audioDuration, boundary > 0 ? DecodePass.Final : DecodePass.Preview)
                         : engine.Transcribe(audio, audioDuration);
                 }
                 finally { engineLock.Release(); }

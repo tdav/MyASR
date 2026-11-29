@@ -160,4 +160,35 @@ public class LiveRecognitionTests
         await Assert.That(preview).IsEqualTo(nameof(DecodePass.Preview));
         await Assert.That(finals.Single().Text).IsEqualTo(nameof(DecodePass.Final));
     }
+
+    [Test]
+    public async Task CommittedChunkUsesFinalPass_PreviewsInBetweenUsePreviewPass()
+    {
+        var mic = new LiveMic();
+        using var service = new AsrService(mic, _ => new PassEngine(), ModelCatalog.Default);
+        var previews = Channel.CreateUnbounded<string>();
+        var finals = new ConcurrentQueue<AsrResult>();
+        service.PreviewReady += text => previews.Writer.TryWrite(text);
+        service.ResultReady += finals.Enqueue;
+
+        service.StartCapture("0");
+        mic.Append(0.25f, 8, trailingSilenceSeconds: 1);
+        var beforeCommit = await previews.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
+        // 26 s with a quiet second at 23-24 s: the loop commits the first ~23.5 s as a chunk.
+        mic.Append(0.5f, 14, trailingSilenceSeconds: 1);
+        mic.Append(0.75f, 2);
+        string afterCommit;
+        do afterCommit = await previews.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
+        while (!afterCommit.StartsWith(nameof(DecodePass.Final), StringComparison.Ordinal));
+        mic.Append(0.25f, 1);
+        string tail;
+        do tail = await previews.Reader.ReadAsync().AsTask().WaitAsync(Timeout);
+        while (tail == afterCommit);
+        await service.StopAndRecognizeAsync().WaitAsync(Timeout);
+
+        await Assert.That(beforeCommit).IsEqualTo("Preview");
+        await Assert.That(afterCommit).IsEqualTo("Final");
+        await Assert.That(tail).IsEqualTo("Final Preview");
+        await Assert.That(finals.Single().Text).IsEqualTo("Final Final");
+    }
 }
