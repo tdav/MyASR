@@ -56,4 +56,38 @@ public class BuiltinTermsTests
 
         await Assert.That(tooShort.Length).IsEqualTo(0);
     }
+
+    private static string Fold(string value) => value.ToLowerInvariant().Replace('ё', 'е');
+
+    [Test]
+    public async Task Builtin_AliasesAreUniqueAcrossEntries()
+    {
+        var dictionary = TermDictionary.Parse(TermDictionaryStore.ReadBuiltin());
+        var duplicates = dictionary.Entries
+            .SelectMany(e => e.Aliases.Select(a => Fold(a)))
+            .GroupBy(a => a)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToArray();
+
+        await Assert.That(duplicates.Length).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Builtin_HasNoOrdinaryRussianWords()
+    {
+        string[] ordinary =
+        [
+            "мир", "факт", "клуб", "пост", "рубить", "руби", "редис", "джейсон", "эластик",
+            "кафе", "банк", "сеть", "поле", "ключ", "код",
+        ];
+        var dictionary = TermDictionary.Parse(TermDictionaryStore.ReadBuiltin());
+        var used = dictionary.Entries
+            .SelectMany(e => e.Aliases.Prepend(e.Canonical))
+            .Select(Fold)
+            .Where(ordinary.Contains)
+            .ToArray();
+
+        await Assert.That(used.Length).IsEqualTo(0);
+    }
 }

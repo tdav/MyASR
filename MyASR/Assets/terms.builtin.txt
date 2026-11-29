@@ -188,7 +188,6 @@ sese.024
 setr.004
 seev.031
 reda.001
-Document
 AppHdr
 BizMsgIdr
 MsgDefIdr
@@ -233,7 +232,6 @@ ClrSysMmbId
 ClrSysId
 MmbId
 Ccy
-OUR
 SHA
 BEN
 SHAR
@@ -266,13 +264,10 @@ Block 5
 поле 71A
 поле 72
 поле 77B
-Sender
-Receiver
 Ordering Customer
 Ordering Institution
 Sender's Correspondent
 Receiver's Correspondent
-Intermediary
 Account With Institution
 Beneficiary Customer
 Beneficiary Institution
@@ -296,9 +291,6 @@ Ordering Bank
 Intermediary Bank
 Cover Payment
 Serial Payment
-STP
-NAK
-ACK
 UNAK
 PDE
 PDM
@@ -324,31 +316,14 @@ CFT
 OFAC
 PEP
 SDN
-Sanctions
 Nostro reconciliation
 Straight Through Processing
-Reconciliation
-Beneficiary
-Remitter
-Payer
-Payee
 Debit Advice
 Credit Advice
 Cut-off
 FX
 Forex
-Spot
-Forward
 NDF
-Swap
-Treasury
-Liquidity
-Intraday
-Overdraft
-Netting
-Settlement
-Clearing
-Interbank
 SWIFT Message Reference Guide
 Standards Release
 SR
@@ -358,8 +333,6 @@ MyStandards
 Readiness Portal
 Message Validation
 XSD
-Schema
-Namespace
 SWIFT MX
 MX Open Platform
 RMA
@@ -367,7 +340,6 @@ Relationship Management Application
 Bilateral Key Exchange
 BKE
 PKI
-Certificate
 HSM
 LAU
 Local Authentication
@@ -376,23 +348,17 @@ Message Partners
 Message Routing
 Routing Rule
 Routing Rules
-Operator
 Operator Profile
 Message Browser
 Message Search
 Message Creation
-Archive
 Event Log
 Failed Message
-Repair
-Suspense
-Queue
 
 # IT: языки
 C# | си шарп
 C++ | си плюс плюс
 C
-Go | голэнг
 Golang | голэнг
 Rust
 Java | джава
@@ -403,7 +369,7 @@ Clojure
 JavaScript | джаваскрипт
 TypeScript | тайпскрипт
 Python | пайтон
-Ruby | руби
+Ruby
 PHP
 Perl
 Lua
@@ -434,7 +400,7 @@ SCSS
 Sass
 Less
 XML
-JSON | джейсон
+JSON
 YAML | ямл
 TOML
 CSV
@@ -510,12 +476,9 @@ NuGet
 MSBuild
 Roslyn analyzers
 Nullable
-async
 await
-Task
 ValueTask
 Span
-Memory
 IEnumerable
 IQueryable
 IDisposable
@@ -584,7 +547,6 @@ Neovim
 Emacs
 Sublime Text
 Notepad++
-Cursor
 
 # IT: Java и JVM
 Spring
@@ -755,28 +717,14 @@ SDK
 GUI
 UI
 UX
-Cookie
-Session
-Localhost
 Webhook
-Polling
 Long polling
 Server-Sent Events
 SSE
-Endpoint
-Middleware
-Payload
-Header
 Query string
-Request
-Response
 Status code
 Rate limit
-Throttling
 Idempotency
-Pagination
-Caching
-Debounce
 
 # IT: Python и данные
 Django
@@ -947,7 +895,6 @@ BF16
 
 # IT: СУБД
 PostgreSQL | постгрес
-Postgres | постгрес
 MySQL | майскл
 MariaDB
 SQLite
@@ -967,7 +914,7 @@ psql
 PgBouncer
 Patroni
 pg_dump
-Redis | редис
+Redis
 Valkey
 Memcached
 MongoDB | монго
@@ -1009,41 +956,30 @@ Chroma
 FAISS
 Primary key
 Foreign key
-Index
 B-tree
 Hash index
 GIN
 GiST
-Transaction
 Isolation level
 ACID
 CAP theorem
 Deadlock
-Lock
-Replication
 Sharding
-Partitioning
 Master-slave
 Failover
-Backup
 Point-in-time recovery
 WAL
 VACUUM
-Migration
 ORM
 Stored procedure
-Trigger
-View
 Materialized view
 CTE
 Window function
-Join
 Inner join
 Left join
 Cross join
 Group by
 Having
-Union
 Subquery
 Execution plan
 Query optimizer
@@ -1051,7 +987,6 @@ N+1
 Connection pool
 Normalization
 Denormalization
-Constraint
 Savepoint
 Two-phase commit
 Eventual consistency
@@ -1086,13 +1021,8 @@ Google Pub/Sub
 AMQP
 MQTT
 STOMP
-Topic
 Partition
-Offset
 Consumer group
-Producer
-Consumer
-Broker
 Dead letter queue
 DLQ
 Outbox
@@ -1197,15 +1127,11 @@ NGINX Ingress
 Traefik
 HAProxy
 Pod
-Deployment
 StatefulSet
 DaemonSet
 ReplicaSet
-Job
 CronJob
 ConfigMap
-Secret
-Service
 ClusterIP
 NodePort
 LoadBalancer
@@ -1239,12 +1165,7 @@ Container Registry
 ECR
 ACR
 GCR
-Container
-Image
-Volume
-Layer
 Multi-stage build
-Registry
 Nginx | энджинкс
 Apache
 Apache HTTP Server
@@ -1255,7 +1176,6 @@ LiteSpeed
 Load balancer
 Reverse proxy
 Forward proxy
-Proxy
 Zero downtime
 Blue-green
 Canary
@@ -1283,28 +1203,13 @@ Monorepo
 Pull request
 Merge request
 Code review
-Commit
-Branch
-Merge
 Rebase
 Cherry-pick
 Squash
 Stash
-Tag
-Release
-Hotfix
-Fork
-Clone
-Diff
-Blame
 Bisect
 Submodule
 Worktree
-Conflict
-HEAD
-origin
-main
-master
 GitHub Actions
 GitLab CI
 GitLab Runner
@@ -1337,15 +1242,6 @@ CVSS
 CI/CD
 CI
 CD
-Pipeline
-Build
-Artifact
-Runner
-Agent
-Stage
-Deploy
-Rollout
-Rollback
 DevOps
 DevSecOps
 GitOps
@@ -1358,8 +1254,6 @@ MTTR
 MTBF
 RTO
 RPO
-Incident
-Postmortem
 On-call
 PagerDuty
 Opsgenie
@@ -1390,11 +1284,7 @@ Telegraf
 Graylog
 Seq
 APM
-Tracing
-Metrics
-Logging
 Observability
-Dashboard
 Healthcheck
 Liveness probe
 Readiness probe
@@ -1441,7 +1331,6 @@ rsync
 tmux
 screen
 htop
-top
 strace
 tcpdump
 Wireshark
@@ -1494,11 +1383,6 @@ JMeter
 Gatling
 k6
 Locust
-Mock
-Stub
-Fake
-Spy
-Coverage
 Code smell
 Refactoring
 Technical debt
@@ -1525,10 +1409,7 @@ Repository
 Unit of Work
 Specification
 Circuit Breaker
-Retry
 Bulkhead
-Timeout
-Fallback
 Rate limiter
 Sidecar pattern
 Strangler Fig
@@ -1536,7 +1417,6 @@ API-first
 Contract-first
 BFF
 Backend for Frontend
-Gateway
 Service Registry
 Service Discovery
 Idempotent
@@ -1556,32 +1436,18 @@ Benchmark
 Garbage collector
 GC
 Memory leak
-Thread
 Thread pool
-Mutex
-Semaphore
 Race condition
 Lock-free
-Sync
-Parallel
-Concurrency
-Reactive
 Actor model
 Agile
 Scrum
 Kanban
-Sprint
-Backlog
-Epic
 User story
 Story points
 Retrospective
 Standup
-Daily
-Planning
-Refinement
 Grooming
-Demo
 Release train
 SAFe
 Jira
@@ -1610,8 +1476,6 @@ Activiti
 Flowable
 Zeebe
 Temporal
-Workflow
-Orchestration
 Choreography
 ESB
 Mule
@@ -1624,7 +1488,6 @@ MFT
 EDI
 SFTP server
 Cryptography
-Hash
 SHA-256
 MD5
 HMAC
@@ -1726,7 +1589,6 @@ STM32
 FPGA
 IoT
 Modbus
-CAN
 USB
 HDMI
 SSD
@@ -1775,7 +1637,6 @@ Janus
 Jitsi
 TURN
 STUN
-ICE
 
 # IT: банковские и финтех-системы
 АБС
@@ -1787,7 +1648,6 @@ Open Banking
 PSD2
 СБП
 Система быстрых платежей
-МИР
 Visa
 Mastercard
 UnionPay
@@ -1827,7 +1687,6 @@ Bitrix
 SPFS
 СПФС
 Цифровой рубль
-Blockchain
 Ethereum
 Bitcoin
 Solidity
