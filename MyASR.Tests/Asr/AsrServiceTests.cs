@@ -267,7 +267,7 @@ public class AsrServiceTests
         await Assert.That(svc.State).IsEqualTo(AsrState.Idle);
     }
 
-    [Test]
+    [Test, NotInParallel]
     public async Task WarmupAsync_RacingSwitchModelAsync_EndsWithExactlyOneLiveEngine()
     {
         var built = new List<FakeEngine>();
