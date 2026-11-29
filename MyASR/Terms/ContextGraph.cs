@@ -160,7 +160,9 @@ public sealed class ContextGraph
         {
             // A completed term followed by '.' or '/': a letter or digit now breaks it.
             var term = state - NodeCount;
-            refundChars = char.IsLetterOrDigit(c) ? depth[term] - confirmedChars[term] : 0;
+            refundChars = char.IsLetterOrDigit(c)
+                ? depth[term] - Math.Max(confirmedChars[term], dotTermDepth[term])
+                : 0;
         }
         else
         {

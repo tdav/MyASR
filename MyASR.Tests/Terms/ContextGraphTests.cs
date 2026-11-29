@@ -159,6 +159,18 @@ public class ContextGraphTests
     }
 
     [Test]
+    [Arguments("mt..x", 2)]
+    [Arguments("mt..", 3)]
+    [Arguments("mt.x", 0)]
+    public async Task Advance_TermEndingInDotAfterShorterTerm_KeepsConfirmedShorterTerm(string text, int keptChars)
+    {
+        // «mt» is confirmed by «.» + non-letter; «mt.» only when the char after its own dot is not a letter.
+        var graph = ContextGraph.Build(["mt", "mt."], ModelChars, Boost);
+
+        await Assert.That(Net(graph, text)).IsEqualTo(keptChars * Boost).Within(1e-6f);
+    }
+
+    [Test]
     public async Task Advance_BrokenMatch_RestartsAtWordStart()
     {
         var graph = ContextGraph.Build(["MT103"], ModelChars, Boost);
