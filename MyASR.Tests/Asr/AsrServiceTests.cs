@@ -1,6 +1,7 @@
 using MyASR.Asr;
 using MyASR.Audio;
 using MyASR.Models;
+using MyASR.Terms;
 
 namespace MyASR.Tests.Asr;
 
@@ -265,6 +266,39 @@ public class AsrServiceTests
         await Assert.That(captured).IsNotNull();
         await Assert.That(captured!.Text).IsEqualTo("готово");
         await Assert.That(svc.State).IsEqualTo(AsrState.Idle);
+    }
+
+    // A live microphone holding a fixed recording, so the preview loop runs during capture.
+    private sealed class FixedLiveMic(int seconds) : ILiveMicCapture
+    {
+        private readonly float[] samples = new float[seconds * 16000];
+        public int CapturedSampleCount => samples.Length;
+        public double CurrentRmsDb => -30.0;
+        public IReadOnlyList<DeviceInfo> EnumerateDevices() => [new("0", "fake")];
+        public void Start(string deviceId) { }
+        public float[] ReadSamples(int start, int count) => samples.AsSpan(start, count).ToArray();
+        public float[] StopAndDrain() => samples.ToArray();
+        public void Dispose() { }
+    }
+
+    [Test]
+    public async Task PostProcess_AppliedToPreviewAndResult()
+    {
+        var timeout = TimeSpan.FromSeconds(10);
+        var replacer = new TermReplacer(TermDictionary.Parse("Docker | докер"));
+        using var svc = new AsrService(new FixedLiveMic(3), _ => new FakeEngine("докер"), ModelA, replacer.Apply);
+        var preview = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        AsrResult? captured = null;
+        svc.PreviewReady += text => preview.TrySetResult(text);
+        svc.ResultReady += r => captured = r;
+
+        svc.StartCapture("0");
+        var previewText = await preview.Task.WaitAsync(timeout);
+        await svc.StopAndRecognizeAsync().WaitAsync(timeout);
+
+        await Assert.That(previewText).IsEqualTo("Docker");
+        await Assert.That(captured).IsNotNull();
+        await Assert.That(captured!.Text).IsEqualTo("Docker");
     }
 
     [Test, NotInParallel]

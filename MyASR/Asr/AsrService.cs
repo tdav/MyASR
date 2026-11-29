@@ -6,9 +6,14 @@ namespace MyASR.Asr;
 public sealed class AsrService(
     IMicCapture mic,
     Func<ModelDescriptor, IAsrEngine> engineFactory,
-    ModelDescriptor initialModel)
+    ModelDescriptor initialModel,
+    Func<string, string>? postProcess = null)
     : IAsrService, IDisposable
 {
+    // Applied only to outgoing text (preview and final result); committed text stays raw,
+    // so a preview re-joined from it is processed once and the processing must be idempotent.
+    private readonly Func<string, string> postProcess = postProcess ?? (text => text);
+
     private const int SampleRate = 16_000;
     private const int MinSamples = SampleRate * 3 / 10;
     private const int MaxChunk = SampleRate * 25;
@@ -160,7 +165,7 @@ public sealed class AsrService(
                         current.CommittedTime += decoded.RecognitionTime;
                         lastEnd = current.CommittedSamples;
                     }
-                    if (!cancellation.IsCancellationRequested) PreviewReady?.Invoke(preview);
+                    if (!cancellation.IsCancellationRequested) PreviewReady?.Invoke(postProcess(preview));
                 }
             }
         }
@@ -225,7 +230,7 @@ public sealed class AsrService(
             finally { engineLock.Release(); }
 
             lock (captureGate)
-                if (!disposed) ResultReady?.Invoke(result);
+                if (!disposed) ResultReady?.Invoke(result with { Text = postProcess(result.Text) });
         }
         catch (Exception ex)
         {

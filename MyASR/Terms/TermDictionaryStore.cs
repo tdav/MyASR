@@ -57,6 +57,13 @@ public sealed class TermDictionaryStore
         return reader.ReadToEnd();
     }
 
+    /// <summary>Recreates the personal file from the template if it was deleted, and returns its path.</summary>
+    public string EnsureUserFile()
+    {
+        EnsureTemplate();
+        return userPath;
+    }
+
     private void EnsureTemplate()
     {
         try
