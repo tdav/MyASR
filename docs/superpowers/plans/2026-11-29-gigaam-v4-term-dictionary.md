@@ -18,7 +18,7 @@
 - `sample/` и `sample2/` — не коммитить, никуда не выгружать, не отправлять во внешние сервисы. Отчёты и нарезки — только в `.asr-eval/` (в `.gitignore`).
 - Признаки v4: 64 mel, HTK, n_fft = win = 320, hop 160, center = False, 16 кГц (тот же `MelSpectrogramExtractor`).
 - v4: `max_symbols_per_step = 10`, BPE‑1024 + blank = 1025 классов, decoder LSTM 320, joint enc 768.
-- Источник v4 — `ai-sage/GigaAM-v4` на зафиксированной ревизии; публикация — `https://huggingface.co/tdav/gigaam-v4-onnx/resolve/main/` (загружает пользователь).
+- Источник v4 — `ai-sage/GigaAM-v4` на зафиксированной ревизии; публикация — `https://huggingface.co/tdavron/gigaam-v4-onnx/resolve/main/` (загружает пользователь).
 - Ворота: WER v4 ≤ WER v3 + 0,2 п. п. на FLEURS; biasing — term recall выше, ложных терминов не больше, чем без словаря (≤ 1 на 100 фраз), WER FLEURS не хуже чем на 0,2 п. п., время финального распознавания ≤ 1,5× жадного.
 - Модели v3 и CrisperWhisper и их тесты не ломаются.
 - Сборка/тесты: `$env:DOTNET_PROCESSOR_COUNT='4'; dotnet test MyASR.Tests` из корня `C:\Works\MyASR`.
@@ -49,10 +49,10 @@
 - [ ] **Step 2:** Реализовать экспорт: энкодер в режиме полного контекста (`chunk_size=-1`), только голова `e2e`; если в пакете `gigaam` есть штатный ONNX‑экспорт — взять его и привести входы к контракту выше, иначе `torch.onnx.export` по подмодулям. int8 — `quantize_dynamic` только для энкодера; decoder и joint копируются fp32 (они маленькие).
 - [ ] **Step 3:** Добавить `--verify`: прогнать `gigaam.utils.download_short_audio()` через PyTorch (`transcribe(...)["e2e"].text`) и через полученные ONNX (жадный цикл на numpy, тот же алгоритм, что в `RnnTGreedyDecoder`, `max_symbols=10`). Ожидается: fp32 — текст совпадает точно; int8 — CER ≤ 2 %.
 - [ ] **Step 4:** Запустить: `python tools/export_gigaam_v4_onnx.py --out build/gigaam-v4 --verify`. Ожидается: `VERIFY fp32 OK`, `VERIFY int8 OK (CER=…)`, напечатаны две группы строк каталога.
-- [ ] **Step 5:** В `tools/gigaam-v4-onnx.README.md` — лицензия MIT, источник и ревизия, состав файлов, команда загрузки для пользователя: `hf upload tdav/gigaam-v4-onnx build/gigaam-v4 . --repo-type model`.
+- [ ] **Step 5:** В `tools/gigaam-v4-onnx.README.md` — лицензия MIT, источник и ревизия, состав файлов, команда загрузки для пользователя: `hf upload tdavron/gigaam-v4-onnx build/gigaam-v4 . --repo-type model`.
 - [ ] **Step 6:** Commit `feat(tools): export GigaAM-v4 e2e RNN-T to ONNX`.
 
-> **Пользователь:** создаёт репозиторий `tdav/gigaam-v4-onnx` и загружает `build/gigaam-v4` командой из README. До этого Task 3 можно делать, но загрузка из сети в Task 3 не проверяется.
+> **Пользователь:** создаёт репозиторий `tdavron/gigaam-v4-onnx` и загружает `build/gigaam-v4` командой из README. До этого Task 3 можно делать, но загрузка из сети в Task 3 не проверяется.
 
 ### Task 2: Эталоны v4 и тесты совпадения
 
@@ -86,7 +86,7 @@
 - Test: `MyASR.Tests/Models/ModelCatalogTests.cs`
 
 **Interfaces:**
-- Produces: в `ModelDescriptor` новые необязательные параметры в конце записи: `int MaxSymbolsPerStep = 5`, `bool SupportsTermBiasing = false`. `ModelCatalog.GigaAmV4E2eInt8` (Id `gigaam-v4-e2e-rnnt-int8`, папка `gigaam-v4-e2e-int8`) и `GigaAmV4E2eFp32` (Id `gigaam-v4-e2e-rnnt-fp32`, папка `gigaam-v4-e2e-fp32`), оба `MaxSymbolsPerStep: 10, SupportsTermBiasing: true`, `DefaultBaseUri` = `https://huggingface.co/tdav/gigaam-v4-onnx/resolve/main/`, `SourceRelativePath` = `int8/…` / `fp32/…`, Sha256 из вывода Task 1. Названия: «GigaAM v4 e2e (RU/EN, RNN‑T, int8 — с пунктуацией)» и «… fp32 …». `RnnTGreedyDecoder(..., Vocabulary vocab, int maxSymbolsPerStep)`.
+- Produces: в `ModelDescriptor` новые необязательные параметры в конце записи: `int MaxSymbolsPerStep = 5`, `bool SupportsTermBiasing = false`. `ModelCatalog.GigaAmV4E2eInt8` (Id `gigaam-v4-e2e-rnnt-int8`, папка `gigaam-v4-e2e-int8`) и `GigaAmV4E2eFp32` (Id `gigaam-v4-e2e-rnnt-fp32`, папка `gigaam-v4-e2e-fp32`), оба `MaxSymbolsPerStep: 10, SupportsTermBiasing: true`, `DefaultBaseUri` = `https://huggingface.co/tdavron/gigaam-v4-onnx/resolve/main/`, `SourceRelativePath` = `int8/…` / `fp32/…`, Sha256 из вывода Task 1. Названия: «GigaAM v4 e2e (RU/EN, RNN‑T, int8 — с пунктуацией)» и «… fp32 …». `RnnTGreedyDecoder(..., Vocabulary vocab, int maxSymbolsPerStep)`.
 - `Default` пока остаётся v3 (меняется в Task 6).
 
 - [ ] **Step 1:** Тесты:

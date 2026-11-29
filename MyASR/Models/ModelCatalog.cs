@@ -76,7 +76,7 @@ public static class ModelCatalog
             new(GigaAmFiles.Vocab,   GigaAmFiles.Vocab,   198,         null),
         ]);
 
-    private const string GigaAmV4Base = "https://huggingface.co/tdav/gigaam-v4-onnx/resolve/main/";
+    private const string GigaAmV4Base = "https://huggingface.co/tdavron/gigaam-v4-onnx/resolve/main/";
 
     public static readonly ModelDescriptor GigaAmV4E2eInt8 = new(
         Id: "gigaam-v4-e2e-rnnt-int8",

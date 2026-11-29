@@ -66,5 +66,5 @@ FLEURS, 2.4 % on the spontaneous clips).
 ## Upload (maintainer)
 
 ```
-hf upload tdav/gigaam-v4-onnx build/gigaam-v4 . --repo-type model
+hf upload tdavron/gigaam-v4-onnx build/gigaam-v4 . --repo-type model
 ```
