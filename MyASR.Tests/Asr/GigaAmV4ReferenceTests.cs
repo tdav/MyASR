@@ -91,8 +91,10 @@ public class GigaAmV4ReferenceTests
         await Assert.That(Words(beam.Decode(mel, duration, builtin).Text)).IsEqualTo(Words(greedy));
     }
 
-    private static string Words(string text) =>
-        string.Join(' ', text.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    // Same word normalization as tools/AsrEval: punctuation does not count towards WER.
+    private static string Words(string text) => string.Join(' ',
+        System.Text.RegularExpressions.Regex.Matches(
+            text.Normalize().ToLowerInvariant().Replace('ё', 'е'), @"[\p{L}\p{Nd}]+").Select(m => m.Value));
 
     private static ModelPaths OpenOrSkip(ModelDescriptor model)
     {
