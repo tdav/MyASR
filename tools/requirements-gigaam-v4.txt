@@ -1,0 +1,26 @@
+# tools/export_gigaam_v4_onnx.py — Python 3.12 (uv venv build/venv-gigaam --python 3.12).
+# ffmpeg must be on PATH for --verify (the model's load_audio shells out to it).
+#
+# The model is loaded from Hugging Face (ai-sage/GigaAM-v4, pinned revision in the
+# script) through its standalone modeling_gigaam.py, a port of the MIT-licensed
+# `gigaam` package (github.com/salute-developers/GigaAM). The package itself is not
+# needed: its load_model("v4_rnnt") pulls weights from Sber's CDN, not from HF.
+--extra-index-url https://download.pytorch.org/whl/cpu
+# torch 2.15 / torchaudio 2.11 break from_pretrained: transformers initialises the
+# model on the meta device and torchaudio's melscale_fbanks then fails with
+# "Tensor on device cpu is not on the expected device meta". 2.9.1 works.
+torch==2.9.1
+torchaudio==2.9.1
+# Matches config.json's transformers_version; 5.x hits the same meta-device error
+# and drags in huggingface_hub 2.x.
+transformers==4.57.1
+huggingface_hub<1.0
+safetensors
+omegaconf==2.3.*
+sentencepiece
+soundfile
+tqdm
+numpy==2.*
+# Same pins as the gigaam package (onnx export / ORT runtime it is tested with).
+onnx==1.19.*
+onnxruntime==1.23.*
