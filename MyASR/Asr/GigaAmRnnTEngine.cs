@@ -13,7 +13,8 @@ public sealed class GigaAmRnnTEngine(IFeatureExtractor features, IRnnTDecoder de
             paths.File(GigaAmFiles.Encoder),
             paths.File(GigaAmFiles.Decoder),
             paths.File(GigaAmFiles.Joint),
-            vocab);
+            vocab,
+            paths.Model.MaxSymbolsPerStep);
         return new GigaAmRnnTEngine(new MelSpectrogramExtractor(), decoder);
     }
 

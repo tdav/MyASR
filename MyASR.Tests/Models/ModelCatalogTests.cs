@@ -68,6 +68,38 @@ public class ModelCatalogTests
     }
 
     [Test]
+    public async Task V4Models_AreListedWithBiasingAndTenSymbols()
+    {
+        foreach (var id in new[] { "gigaam-v4-e2e-rnnt-int8", "gigaam-v4-e2e-rnnt-fp32" })
+        {
+            var m = ModelCatalog.All.Single(x => x.Id == id);
+            await Assert.That(m.MaxSymbolsPerStep).IsEqualTo(10);
+            await Assert.That(m.SupportsTermBiasing).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task V4Models_EveryFileHasDigest()
+    {
+        foreach (var m in new[] { ModelCatalog.GigaAmV4E2eInt8, ModelCatalog.GigaAmV4E2eFp32 })
+            foreach (var f in m.Files)
+            {
+                await Assert.That(f.Sha256).IsNotNull();
+                await Assert.That(f.Sha256!.Length).IsEqualTo(64);
+            }
+    }
+
+    [Test]
+    public async Task V3Models_KeepFiveSymbolsAndNoBiasing()
+    {
+        foreach (var m in new[] { ModelCatalog.GigaAmV3, ModelCatalog.GigaAmV3Int8, ModelCatalog.GigaAmV3E2eInt8, ModelCatalog.GigaAmV3E2eFp32 })
+        {
+            await Assert.That(m.MaxSymbolsPerStep).IsEqualTo(5);
+            await Assert.That(m.SupportsTermBiasing).IsFalse();
+        }
+    }
+
+    [Test]
     public async Task GigaAmE2eInt8_MapsE2eInt8SourceFiles_ToStandardLocalNames()
     {
         var model = ModelCatalog.GigaAmV3E2eInt8;

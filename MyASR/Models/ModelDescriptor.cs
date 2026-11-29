@@ -24,7 +24,9 @@ public sealed record ModelDescriptor(
     AsrEngineKind Kind,
     string FolderName,
     string DefaultBaseUri,
-    IReadOnlyList<ModelFileEntry> Files)
+    IReadOnlyList<ModelFileEntry> Files,
+    int MaxSymbolsPerStep = 5,
+    bool SupportsTermBiasing = false)
 {
     public long TotalBytes => Files.Sum(f => f.Size);
 

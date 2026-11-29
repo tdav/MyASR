@@ -10,15 +10,15 @@ namespace MyASR.Asr;
 /// </summary>
 public sealed class RnnTGreedyDecoder : IRnnTDecoder
 {
-    private const int MaxSymbolsPerStep = 5;
     private const int PredHidden = 320;
 
     private readonly InferenceSession _encoder;
     private readonly InferenceSession _decoder;
     private readonly InferenceSession _joint;
     private readonly Vocabulary _vocab;
+    private readonly int maxSymbolsPerStep;
 
-    public RnnTGreedyDecoder(string encoderPath, string decoderPath, string jointPath, Vocabulary vocab)
+    public RnnTGreedyDecoder(string encoderPath, string decoderPath, string jointPath, Vocabulary vocab, int maxSymbolsPerStep)
     {
         var opts = new SessionOptions
         {
@@ -31,6 +31,7 @@ public sealed class RnnTGreedyDecoder : IRnnTDecoder
         _decoder = new InferenceSession(decoderPath, opts);
         _joint   = new InferenceSession(jointPath,   opts);
         _vocab   = vocab;
+        this.maxSymbolsPerStep = maxSymbolsPerStep;
     }
 
     public AsrResult Decode(float[,] mel, TimeSpan audioDuration)
@@ -49,7 +50,7 @@ public sealed class RnnTGreedyDecoder : IRnnTDecoder
         {
             var encT = SliceTime(encOut, t);
             var emittedAtT = 0;
-            while (emittedAtT < MaxSymbolsPerStep)
+            while (emittedAtT < maxSymbolsPerStep)
             {
                 var (predOut, ns1, ns2) = RunDecoder(lastToken, decH, decC);
                 var logits = RunJoint(encT, predOut);
