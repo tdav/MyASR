@@ -233,6 +233,10 @@ ClrSysId
 MmbId
 Ccy
 SHA
+OUR
+STP
+ACK
+NAK
 BEN
 SHAR
 DEBT
