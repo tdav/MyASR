@@ -48,7 +48,8 @@ if (model.Kind != AsrEngineKind.RnnT)
 var dictionary = termsPath is null || termsPath.Equals("none", StringComparison.OrdinalIgnoreCase)
     ? null
     : TermDictionary.Parse(File.ReadAllText(termsPath, Encoding.UTF8));
-var dictionaryTerms = dictionary?.Entries.Select(e => e.Canonical).ToArray() ?? [];
+var dictionaryTerms = dictionary?.Entries.Select(e => e.Canonical)
+    .DistinctBy(TermMatcher.Normalize).ToArray() ?? [];
 // With a dictionary, a model that supports biasing decodes the final text with the biased beam.
 using var engine = GigaAmRnnTEngine.Create(new ModelPaths(ModelRoot.Resolve(), model),
     dictionary is null ? null : () => dictionary, boost, beam);
@@ -64,8 +65,10 @@ foreach (var line in File.ReadLines(manifest, Encoding.UTF8))
     var timer = Stopwatch.StartNew();
     var hypothesis = engine.Transcribe(pcm, duration).Text;
     timer.Stop();
+    // Distinct by normalized form (case, ё = е): a term listed twice must not count twice.
     var expectedTerms = fields.Length == 3
         ? fields[2].Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .DistinctBy(TermMatcher.Normalize).ToArray()
         : [];
     var expectedCounts = Count(expectedTerms);
     var foundCounts = Count(TermMatcher.Find(hypothesis, expectedCounts.Keys));

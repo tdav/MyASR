@@ -60,6 +60,7 @@ public static class TermMatcher
         return true;
     }
 
-    internal static string Normalize(string value) =>
+    /// <summary>The comparison form of a term: composed, lower case, ё = е.</summary>
+    public static string Normalize(string value) =>
         value.Normalize().ToLowerInvariant().Replace('ё', 'е');
 }
