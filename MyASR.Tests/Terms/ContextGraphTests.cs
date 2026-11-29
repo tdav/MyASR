@@ -24,6 +24,13 @@ public class ContextGraphTests
         return (state, total);
     }
 
+    /// <summary>Net bonus of a whole hypothesis: the deltas plus the refund at its end.</summary>
+    private static float Net(ContextGraph graph, string text)
+    {
+        var (state, total) = Feed(graph, text);
+        return total + graph.Finish(state);
+    }
+
     [Test]
     public async Task Advance_FullTerm_KeepsBonus()
     {
@@ -32,7 +39,6 @@ public class ContextGraphTests
         var (state, total) = Feed(graph, "mt103");
 
         await Assert.That(total).IsEqualTo(5 * Boost).Within(1e-6f);
-        await Assert.That(state).IsEqualTo(graph.Root);
         await Assert.That(graph.Finish(state)).IsEqualTo(0f);
     }
 
@@ -72,6 +78,20 @@ public class ContextGraphTests
     }
 
     [Test]
+    public async Task Finish_CompletedTermAtEnd_KeepsBonus()
+    {
+        var graph = ContextGraph.Build(["MT103", "MT202", "MT202COV"], ModelChars, Boost);
+
+        var (mtState, mtTotal) = Feed(graph, "mt103");
+        var (shortState, shortTotal) = Feed(graph, "mt202");
+
+        await Assert.That(mtTotal).IsEqualTo(5 * Boost).Within(1e-6f);
+        await Assert.That(graph.Finish(mtState)).IsEqualTo(0f);
+        await Assert.That(shortTotal).IsEqualTo(5 * Boost).Within(1e-6f);
+        await Assert.That(graph.Finish(shortState)).IsEqualTo(0f);
+    }
+
+    [Test]
     public async Task Advance_MidWord_DoesNotStart()
     {
         var graph = ContextGraph.Build(["MT103"], ModelChars, Boost);
@@ -83,15 +103,68 @@ public class ContextGraphTests
     }
 
     [Test]
+    public async Task Advance_TermInsideLongerWord_Refunded()
+    {
+        var graph = ContextGraph.Build(["MT103", "газ"], ModelChars, Boost);
+
+        var (mtState, mtTotal) = Feed(graph, "mt1030");
+
+        await Assert.That(mtTotal).IsEqualTo(0f).Within(1e-6f);
+        await Assert.That(mtState).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "газета")).IsEqualTo(0f).Within(1e-6f);
+    }
+
+    [Test]
+    public async Task Advance_TermFollowedBySpace_Locked()
+    {
+        var graph = ContextGraph.Build(["MT103"], ModelChars, Boost);
+
+        var (afterTerm, _) = Feed(graph, "mt103");
+        var (afterSpace, spaceDelta) = graph.Advance(afterTerm, ' ', atWordStart: false);
+
+        await Assert.That(spaceDelta).IsEqualTo(0f);
+        await Assert.That(afterSpace).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "mt103 и")).IsEqualTo(5 * Boost).Within(1e-6f);
+    }
+
+    [Test]
+    [Arguments("mt103,", 5)]
+    [Arguments("mt103, и", 5)]
+    [Arguments("mt103.", 5)]
+    [Arguments("mt103. и", 5)]
+    [Arguments("mt103/", 5)]
+    [Arguments("mt103.x", 0)]
+    [Arguments("mt103/2", 0)]
+    [Arguments("c#", 0)]
+    [Arguments("c++", 0)]
+    [Arguments("c, c", 2)]
+    public async Task Advance_TermFollowedByPunctuation_Locked(string text, int keptChars)
+    {
+        var graph = ContextGraph.Build(["MT103", "C"], new HashSet<char>([.. ModelChars, ',', '/', '#', '+']), Boost);
+
+        await Assert.That(Net(graph, text)).IsEqualTo(keptChars * Boost).Within(1e-6f);
+    }
+
+    [Test]
+    [Arguments("node.js", 7)]
+    [Arguments("node. и", 4)]
+    [Arguments("node.", 4)]
+    [Arguments("node.x", 0)]
+    [Arguments("node", 4)]
+    public async Task Advance_DotInsideTerm_ConfirmsShorterTermOnlyBeforeNonLetter(string text, int keptChars)
+    {
+        var graph = ContextGraph.Build(["Node", "Node.js"], ModelChars, Boost);
+
+        await Assert.That(Net(graph, text)).IsEqualTo(keptChars * Boost).Within(1e-6f);
+    }
+
+    [Test]
     public async Task Advance_BrokenMatch_RestartsAtWordStart()
     {
         var graph = ContextGraph.Build(["MT103"], ModelChars, Boost);
 
         // "mt " breaks on the space, then "mt103" starts afresh after it.
-        var (state, total) = Feed(graph, "mt mt103");
-
-        await Assert.That(total).IsEqualTo(5 * Boost).Within(1e-6f);
-        await Assert.That(state).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "mt mt103")).IsEqualTo(5 * Boost).Within(1e-6f);
     }
 
     [Test]
@@ -118,20 +191,33 @@ public class ContextGraphTests
         await Assert.That(afterShort).IsNotEqualTo(graph.Root);
         await Assert.That(graph.Finish(afterShort)).IsEqualTo(0f);
         await Assert.That(longTotal).IsEqualTo(3 * Boost).Within(1e-6f);
-        await Assert.That(afterLong).IsEqualTo(graph.Root);
+        await Assert.That(graph.Finish(afterLong)).IsEqualTo(0f);
     }
 
     [Test]
-    public async Task Advance_PrefixTermThenBreak_KeepsShortTermBonus()
+    public async Task Advance_PrefixTermThenLongerTermThenLetter_Refunds()
     {
+        // «mt202» is followed by «c», not a boundary, so it is not confirmed: «mt202co» + «x» earns nothing.
         var graph = ContextGraph.Build(["MT202", "MT202COV"], ModelChars, Boost);
 
         var (state, total) = Feed(graph, "mt202co");
-        var (_, breakDelta) = graph.Advance(state, 'x', atWordStart: false);
+        var (afterBreak, breakDelta) = graph.Advance(state, 'x', atWordStart: false);
 
         await Assert.That(total).IsEqualTo(7 * Boost).Within(1e-6f);
-        await Assert.That(graph.Finish(state)).IsEqualTo(-2 * Boost).Within(1e-6f);
-        await Assert.That(breakDelta).IsEqualTo(-2 * Boost).Within(1e-6f);
+        await Assert.That(graph.Finish(state)).IsEqualTo(-7 * Boost).Within(1e-6f);
+        await Assert.That(breakDelta).IsEqualTo(-7 * Boost).Within(1e-6f);
+        await Assert.That(afterBreak).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "mt202covx")).IsEqualTo(0f).Within(1e-6f);
+    }
+
+    [Test]
+    public async Task Advance_PrefixTermConfirmedBySpaceInsideLongerTerm_KeepsShortTermBonus()
+    {
+        var graph = ContextGraph.Build(["MT103", "MT103 COV"], ModelChars, Boost);
+
+        await Assert.That(Net(graph, "mt103 cx")).IsEqualTo(5 * Boost).Within(1e-6f);
+        await Assert.That(Net(graph, "mt103 c")).IsEqualTo(5 * Boost).Within(1e-6f);
+        await Assert.That(Net(graph, "mt103 cov")).IsEqualTo(9 * Boost).Within(1e-6f);
     }
 
     [Test]
@@ -142,7 +228,7 @@ public class ContextGraphTests
         var (state, total) = Feed(graph, "swift gpi");
 
         await Assert.That(total).IsEqualTo(9 * Boost).Within(1e-6f);
-        await Assert.That(state).IsEqualTo(graph.Root);
+        await Assert.That(graph.Finish(state)).IsEqualTo(0f);
     }
 
     [Test]
@@ -152,11 +238,25 @@ public class ContextGraphTests
 
         var (afterSpace, _) = Feed(graph, "swift ");
         var (_, restartDelta) = graph.Advance(afterSpace, 'm', atWordStart: true);
-        var (state, total) = Feed(graph, "swift mt103");
 
         await Assert.That(restartDelta).IsEqualTo(Boost - 6 * Boost).Within(1e-6f);
-        await Assert.That(total).IsEqualTo(5 * Boost).Within(1e-6f);
-        await Assert.That(state).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "swift mt103")).IsEqualTo(5 * Boost).Within(1e-6f);
+    }
+
+    [Test]
+    [Arguments("mt1030")]
+    [Arguments("mt10")]
+    [Arguments("mt10x mt1 mt10")]
+    [Arguments("xmt103")]
+    [Arguments("mt202cox")]
+    [Arguments("mt202co")]
+    [Arguments("газета газон")]
+    [Arguments("mt103.x mt1030 mt10")]
+    public async Task Advance_NoConfirmedTerm_NetIsZeroWithoutFloatResidue(string text)
+    {
+        var graph = ContextGraph.Build(["MT103", "MT202", "MT202COV", "газ"], ModelChars, 0.1f);
+
+        await Assert.That(Math.Abs(Net(graph, text))).IsLessThan(1e-5f);
     }
 
     [Test]
@@ -186,15 +286,8 @@ public class ContextGraphTests
     {
         var graph = ContextGraph.Build(["Ёлка", "MT103"], ModelChars, Boost);
 
-        var (yoState, yoTotal) = Feed(graph, "ЕЛКА");
-        var (eState, eTotal) = Feed(graph, "ёлка");
-        var (mtState, mtTotal) = Feed(graph, "Mt103");
-
-        await Assert.That(yoTotal).IsEqualTo(4 * Boost).Within(1e-6f);
-        await Assert.That(eTotal).IsEqualTo(4 * Boost).Within(1e-6f);
-        await Assert.That(mtTotal).IsEqualTo(5 * Boost).Within(1e-6f);
-        await Assert.That(yoState).IsEqualTo(graph.Root);
-        await Assert.That(eState).IsEqualTo(graph.Root);
-        await Assert.That(mtState).IsEqualTo(graph.Root);
+        await Assert.That(Net(graph, "ЕЛКА")).IsEqualTo(4 * Boost).Within(1e-6f);
+        await Assert.That(Net(graph, "ёлка")).IsEqualTo(4 * Boost).Within(1e-6f);
+        await Assert.That(Net(graph, "Mt103")).IsEqualTo(5 * Boost).Within(1e-6f);
     }
 }
