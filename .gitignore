@@ -22,6 +22,9 @@
 
 # Test outputs
 .asr-eval/
+# Local audio samples (third-party recordings) — never commit
+sample/
+sample2/
 TestResults/
 *.trx
 coverage*.xml
@@ -47,3 +50,9 @@ Thumbs.db
 
 # Superpowers SDD scratch
 .superpowers/
+
+# Claude Code session checklists
+**/.claude/process/
+
+# Tool workspaces (export venvs, downloaded weights, exported ONNX) — never commit
+build/

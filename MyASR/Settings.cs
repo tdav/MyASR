@@ -11,6 +11,9 @@ public sealed class UserSettings
     public string Hotkey { get; set; } = "Ctrl+Shift+X";
     public bool GlobalHotkey { get; set; } = true;
 
+    /// <summary>Whether dictionary terms are used to bias and correct recognition.</summary>
+    public bool TermsEnabled { get; set; } = true;
+
     /// <summary>Id of the selected <see cref="ModelDescriptor"/>.</summary>
     public string ModelId { get; set; } = ModelCatalog.Default.Id;
 

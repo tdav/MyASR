@@ -80,6 +80,13 @@
                 <Label Target="{Binding ElementName=ModelCombo}">Модель распознавания</Label>
                 <ComboBox x:Name="ModelCombo" MinHeight="34" DisplayMemberPath="DisplayName" IsEnabled="False" AutomationProperties.Name="Модель распознавания"
                           ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"/>
+                <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                    <CheckBox x:Name="TermsCheck" Content="Словарь терминов" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                              Foreground="{DynamicResource PrimaryText}" AutomationProperties.Name="Словарь терминов"
+                              ToolTip="Исправлять названия терминов в распознанном тексте по словарю"/>
+                    <Button x:Name="OpenTermsButton" DockPanel.Dock="Right" Content="Открыть мой словарь" Padding="12,5"
+                            AutomationProperties.Name="Открыть мой словарь" ToolTip="Открыть личный словарь терминов terms.txt"/>
+                </DockPanel>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <Label Target="{Binding ElementName=DeviceCombo}">Микрофон</Label>

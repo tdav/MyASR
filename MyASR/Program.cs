@@ -5,6 +5,7 @@ using MyASR.Asr.Whisper;
 using MyASR.Audio;
 using MyASR.Hotkeys;
 using MyASR.Models;
+using MyASR.Terms;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
@@ -25,9 +26,12 @@ internal static class Program
             AddFileLogging(b);
         });
 
+        // One settings instance: the main window edits it, and term post-processing reads it at call time.
+        var settings = UserSettings.Load();
+        services.AddSingleton(settings);
         services.AddSingleton<HttpClient>();
         services.AddSingleton<IModelSourceResolver>(_ =>
-            new ModelSourceResolver(UserSettings.Load().ModelSources));
+            new ModelSourceResolver(settings.ModelSources));
         services.AddSingleton<IModelProvider, ModelProvider>();
         services.AddSingleton<Func<ModelDescriptor, ModelPaths>>(_ =>
         {
@@ -41,18 +45,28 @@ internal static class Program
         services.AddSingleton<Func<ModelDescriptor, IAsrEngine>>(sp =>
         {
             var pathsFor = sp.GetRequiredService<Func<ModelDescriptor, ModelPaths>>();
+            var store = sp.GetRequiredService<TermDictionaryStore>();
+            // Read on every final decode, so toggling terms or editing terms.txt applies to the next result.
+            Func<TermDictionary?> terms = () => settings.TermsEnabled ? store.Current : null;
             return descriptor => descriptor.Kind switch
             {
-                AsrEngineKind.RnnT => GigaAmRnnTEngine.Create(pathsFor(descriptor)),
+                AsrEngineKind.RnnT => GigaAmRnnTEngine.Create(pathsFor(descriptor), terms,
+                    logger: sp.GetService<ILogger<GigaAmRnnTEngine>>()),
                 AsrEngineKind.Whisper => WhisperOnnxEngine.Create(pathsFor(descriptor)),
                 _ => throw new NotSupportedException($"Движок {descriptor.Kind} ещё не реализован.")
             };
         });
 
+        services.AddSingleton(sp => new TermDictionaryStore(
+            TermDictionaryStore.ReadBuiltin, TermDictionaryStore.DefaultUserPath,
+            sp.GetService<ILogger<TermDictionaryStore>>()));
+
         services.AddSingleton<IAsrService>(sp => new AsrService(
             sp.GetRequiredService<IMicCapture>(),
             sp.GetRequiredService<Func<ModelDescriptor, IAsrEngine>>(),
-            ModelCatalog.Default));
+            ModelCatalog.Default,
+            TermPostProcess(sp.GetRequiredService<TermDictionaryStore>(), settings,
+                sp.GetService<ILogger<TermDictionaryStore>>())));
 
         services.AddSingleton<Func<ModelDescriptor, DownloadForm>>(sp => descriptor => new DownloadForm(
             sp.GetRequiredService<IModelProvider>(),
@@ -62,7 +76,7 @@ internal static class Program
 
         using var sp = services.BuildServiceProvider();
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        AppTheme.Apply(app, UserSettings.Load().DarkTheme);
+        AppTheme.Apply(app, settings.DarkTheme);
         var splash = new SplashForm();
         using var startup = new CancellationTokenSource();
         splash.Closing += CancelStartup;
@@ -108,6 +122,38 @@ internal static class Program
             }
         }
     }
+
+    /// <summary>
+    /// Exact term replacement for recognized text. Reads <see cref="UserSettings.TermsEnabled"/> on every call,
+    /// so the checkbox takes effect on the next text; the replacer is rebuilt only when the dictionary changes.
+    /// </summary>
+    private static Func<string, string> TermPostProcess(TermDictionaryStore store, UserSettings settings, ILogger? logger)
+    {
+        CachedReplacer? cached = null;
+        return text =>
+        {
+            if (!settings.TermsEnabled) return text;
+            try
+            {
+                var dictionary = store.Current;
+                var replacer = Volatile.Read(ref cached);
+                if (replacer is null || !ReferenceEquals(replacer.Dictionary, dictionary))
+                {
+                    replacer = new CachedReplacer(dictionary, new TermReplacer(dictionary));
+                    Volatile.Write(ref cached, replacer);
+                }
+                return replacer.Replacer.Apply(text);
+            }
+            catch (Exception ex)
+            {
+                // Losing a correction is better than losing the dictated text.
+                logger?.LogWarning(ex, "Term replacement failed; returning the recognized text unchanged");
+                return text;
+            }
+        };
+    }
+
+    private sealed record CachedReplacer(TermDictionary Dictionary, TermReplacer Replacer);
 
     private static void AddFileLogging(ILoggingBuilder b)
     {

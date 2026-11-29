@@ -46,4 +46,17 @@ public sealed class Vocabulary
         }
         return sb.ToString();
     }
+
+    /// <summary>
+    /// Every character the model can output, lower-cased, as <see cref="Decode"/> spells it
+    /// (<c>▁</c> as a space; blank and unk have no text).
+    /// </summary>
+    public IReadOnlySet<char> Characters()
+    {
+        var chars = new HashSet<char>();
+        for (var id = 0; id < _tokens.Length; id++)
+            foreach (var c in Decode([id]))
+                chars.Add(char.ToLowerInvariant(c));
+        return chars;
+    }
 }

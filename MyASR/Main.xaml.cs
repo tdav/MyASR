@@ -9,6 +9,7 @@ using MyASR.Asr;
 using MyASR.Audio;
 using MyASR.Hotkeys;
 using MyASR.Models;
+using MyASR.Terms;
 
 namespace MyASR;
 
@@ -25,7 +26,8 @@ public partial class Main : Window
     private readonly Func<ModelDescriptor, DownloadForm> downloadFormFor;
     private readonly IHotkeyManager hotkeys;
     private readonly ILogger<Main>? logger;
-    private readonly UserSettings settings = UserSettings.Load();
+    private readonly UserSettings settings;
+    private readonly TermDictionaryStore? terms;
     private readonly DispatcherTimer meterTimer = new() { Interval = TimeSpan.FromMilliseconds(32) };
     private readonly Stopwatch clock = new();
     private readonly uint _hotkeyMod, _hotkeyVk;
@@ -42,9 +44,12 @@ public partial class Main : Window
 
     public Main(IAsrService asr, IMicCapture mic, IModelProvider modelProvider,
         Func<ModelDescriptor, ModelPaths> pathsFor, Func<ModelDescriptor, DownloadForm> downloadFormFor,
-        IHotkeyManager hotkeys, ILogger<Main>? logger = null, Action<string>? writeClipboard = null)
+        IHotkeyManager hotkeys, ILogger<Main>? logger = null, Action<string>? writeClipboard = null,
+        UserSettings? settings = null, TermDictionaryStore? terms = null)
     {
         InitializeComponent();
+        this.settings = settings ?? UserSettings.Load();
+        this.terms = terms;
         this.asr = asr;
         this.mic = mic;
         this.modelProvider = modelProvider;
@@ -53,12 +58,12 @@ public partial class Main : Window
         this.hotkeys = hotkeys;
         this.logger = logger;
         this.writeClipboard = writeClipboard ?? System.Windows.Clipboard.SetText;
-        selectedModel = ModelCatalog.ById(settings.ModelId);
-        (_hotkeyMod, _hotkeyVk) = ParseHotkey(settings.Hotkey);
+        selectedModel = ModelCatalog.ById(this.settings.ModelId);
+        (_hotkeyMod, _hotkeyVk) = ParseHotkey(this.settings.Hotkey);
         if (_hotkeyVk == 0)
         {
-            settings.Hotkey = "Ctrl+Shift+X";
-            (_hotkeyMod, _hotkeyVk) = ParseHotkey(settings.Hotkey);
+            this.settings.Hotkey = "Ctrl+Shift+X";
+            (_hotkeyMod, _hotkeyVk) = ParseHotkey(this.settings.Hotkey);
         }
 
         SourceInitialized += (_, _) =>
@@ -88,6 +93,10 @@ public partial class Main : Window
         };
         CopyButton.Click += (_, _) => CopyText(ResultBox.Text);
         SaveButton.Click += (_, _) => SaveText();
+        // Set before subscribing; Click fires only on a user toggle, so loading does not save.
+        TermsCheck.IsChecked = this.settings.TermsEnabled;
+        TermsCheck.Click += (_, _) => ToggleTerms();
+        OpenTermsButton.Click += (_, _) => OpenTerms();
     }
 
     internal async Task<bool> PrepareAsync(SplashForm splash, CancellationToken cancellation)
@@ -368,6 +377,26 @@ public partial class Main : Window
         if (dialog.ShowDialog(this) != true) return;
         try { File.WriteAllText(dialog.FileName, ResultBox.Text); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError("Не удалось сохранить текст", ex); }
+    }
+
+    private void ToggleTerms()
+    {
+        settings.TermsEnabled = TermsCheck.IsChecked == true;
+        try { settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowError("Не удалось сохранить настройки", ex); }
+    }
+
+    private void OpenTerms()
+    {
+        try
+        {
+            var path = terms?.EnsureUserFile() ?? TermDictionaryStore.DefaultUserPath;
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        {
+            ShowError("Не удалось открыть словарь терминов", ex);
+        }
     }
 
     private void ShowError(string title, Exception ex)

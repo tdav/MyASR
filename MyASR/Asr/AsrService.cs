@@ -6,9 +6,15 @@ namespace MyASR.Asr;
 public sealed class AsrService(
     IMicCapture mic,
     Func<ModelDescriptor, IAsrEngine> engineFactory,
-    ModelDescriptor initialModel)
+    ModelDescriptor initialModel,
+    Func<string, string>? postProcess = null)
     : IAsrService, IDisposable
 {
+    // Applied only to outgoing text (preview and final result); committed text stays raw and is
+    // re-joined and processed anew on each preview, so postProcess must give the same result for
+    // the same raw text (it need not be idempotent on its own output).
+    private readonly Func<string, string> postProcess = postProcess ?? (text => text);
+
     private const int SampleRate = 16_000;
     private const int MinSamples = SampleRate * 3 / 10;
     private const int MaxChunk = SampleRate * 25;
@@ -146,7 +152,12 @@ public sealed class AsrService(
                 {
                     cancellation.ThrowIfCancellationRequested();
                     engine ??= engineFactory(CurrentModel);
-                    decoded = engine.Transcribe(pcm.AsSpan(0, length), TimeSpan.FromSeconds(length / (double)SampleRate));
+                    var audio = pcm.AsSpan(0, length);
+                    var audioDuration = TimeSpan.FromSeconds(length / (double)SampleRate);
+                    // A chunk about to be committed becomes final text, so it gets the final pass.
+                    decoded = engine is IPassAwareEngine passAware
+                        ? passAware.Transcribe(audio, audioDuration, boundary > 0 ? DecodePass.Final : DecodePass.Preview)
+                        : engine.Transcribe(audio, audioDuration);
                 }
                 finally { engineLock.Release(); }
 
@@ -160,7 +171,7 @@ public sealed class AsrService(
                         current.CommittedTime += decoded.RecognitionTime;
                         lastEnd = current.CommittedSamples;
                     }
-                    if (!cancellation.IsCancellationRequested) PreviewReady?.Invoke(preview);
+                    if (!cancellation.IsCancellationRequested) PreviewReady?.Invoke(postProcess(preview));
                 }
             }
         }
@@ -225,7 +236,7 @@ public sealed class AsrService(
             finally { engineLock.Release(); }
 
             lock (captureGate)
-                if (!disposed) ResultReady?.Invoke(result);
+                if (!disposed) ResultReady?.Invoke(result with { Text = postProcess(result.Text) });
         }
         catch (Exception ex)
         {

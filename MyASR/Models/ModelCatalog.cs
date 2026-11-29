@@ -76,6 +76,42 @@ public static class ModelCatalog
             new(GigaAmFiles.Vocab,   GigaAmFiles.Vocab,   198,         null),
         ]);
 
+    private const string GigaAmV4Base = "https://huggingface.co/tdavron/gigaam-v4-onnx/resolve/main/";
+
+    public static readonly ModelDescriptor GigaAmV4E2eInt8 = new(
+        Id: "gigaam-v4-e2e-rnnt-int8",
+        DisplayName: "GigaAM v4 e2e (RU/EN, RNN‑T, int8 — с пунктуацией)",
+        LicenceNote: null,
+        Kind: AsrEngineKind.RnnT,
+        FolderName: "gigaam-v4-e2e-int8",
+        DefaultBaseUri: GigaAmV4Base,
+        Files:
+        [
+            new(GigaAmFiles.Encoder, "int8/v4_e2e_rnnt_encoder.int8.onnx", 244_219_701, "49e6c4663e11d6c1ebccdf4cf7dbf055d10f166c18fab2f7ee91e78dabc899d7"),
+            new(GigaAmFiles.Decoder, "int8/v4_e2e_rnnt_decoder.int8.onnx", 4_599_970, "087ea392f825547ecc707e37f091d31ab211ec3ca2ee23dd86298d07621d4545"),
+            new(GigaAmFiles.Joint,   "int8/v4_e2e_rnnt_joint.int8.onnx", 2_712_926, "7f827da91e0663858b729100c6ee729ed6ad767d3d5f558cae2a9eafda77bd37"),
+            new(GigaAmFiles.Vocab,   "int8/v4_e2e_rnnt_vocab.txt", 9_982, "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
+        ],
+        MaxSymbolsPerStep: 10,
+        SupportsTermBiasing: true);
+
+    public static readonly ModelDescriptor GigaAmV4E2eFp32 = new(
+        Id: "gigaam-v4-e2e-rnnt-fp32",
+        DisplayName: "GigaAM v4 e2e (RU/EN, RNN‑T, fp32 — с пунктуацией)",
+        LicenceNote: null,
+        Kind: AsrEngineKind.RnnT,
+        FolderName: "gigaam-v4-e2e-fp32",
+        DefaultBaseUri: GigaAmV4Base,
+        Files:
+        [
+            new(GigaAmFiles.Encoder, "fp32/v4_e2e_rnnt_encoder.onnx", 951_219_861, "6f6c21e67fa8a531fd8321a4a8bd502404932a076d61b19d7036a509b5d64e3f"),
+            new(GigaAmFiles.Decoder, "fp32/v4_e2e_rnnt_decoder.onnx", 4_599_970, "087ea392f825547ecc707e37f091d31ab211ec3ca2ee23dd86298d07621d4545"),
+            new(GigaAmFiles.Joint,   "fp32/v4_e2e_rnnt_joint.onnx", 2_712_926, "7f827da91e0663858b729100c6ee729ed6ad767d3d5f558cae2a9eafda77bd37"),
+            new(GigaAmFiles.Vocab,   "fp32/v4_e2e_rnnt_vocab.txt", 9_982, "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
+        ],
+        MaxSymbolsPerStep: 10,
+        SupportsTermBiasing: true);
+
     private const string CrisperWhisperLicence =
         "некоммерческая исследовательская лицензия nyra-health";
 
@@ -129,7 +165,7 @@ public static class ModelCatalog
         ]);
 
     public static IReadOnlyList<ModelDescriptor> All { get; } =
-        [GigaAmV3E2eInt8, GigaAmV3E2eFp32, GigaAmV3Int8, GigaAmV3, CrisperWhisperSmallInt8, CrisperWhisperSmallFp32];
+        [GigaAmV3E2eInt8, GigaAmV3E2eFp32, GigaAmV4E2eInt8, GigaAmV4E2eFp32, GigaAmV3Int8, GigaAmV3, CrisperWhisperSmallInt8, CrisperWhisperSmallFp32];
 
     public static ModelDescriptor Default => GigaAmV3E2eInt8;
 

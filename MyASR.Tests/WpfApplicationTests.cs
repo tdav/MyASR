@@ -18,7 +18,7 @@ public class WpfApplicationTests
     }
 
     [Test]
-    public async Task PublishProfile_UsesManagedX64RuntimeForWpf()
+    public async Task PublishProfile_IsFrameworkDependentReadyToRunX64()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "MyASR.slnx")))
@@ -29,9 +29,16 @@ public class WpfApplicationTests
             "PublishProfiles", "FolderProfile.pubxml"));
         var settings = profile.Root!.Element("PropertyGroup")!;
 
+        // Framework-dependent ReadyToRun build (09c6690): needs the .NET Desktop Runtime on the
+        // target machine. WPF does not support trimming or Native AOT, so both must stay off;
+        // an absent element means the SDK default, which is off.
         await Assert.That((string?)settings.Element("RuntimeIdentifier")).IsEqualTo("win-x64");
-        await Assert.That((bool)settings.Element("SelfContained")!).IsTrue();
-        await Assert.That((bool)settings.Element("PublishAot")!).IsFalse();
-        await Assert.That((bool)settings.Element("PublishTrimmed")!).IsFalse();
+        await Assert.That(Flag(settings, "SelfContained")).IsFalse();
+        await Assert.That(Flag(settings, "PublishReadyToRun")).IsTrue();
+        await Assert.That(Flag(settings, "PublishAot")).IsFalse();
+        await Assert.That(Flag(settings, "PublishTrimmed")).IsFalse();
     }
+
+    private static bool Flag(XElement settings, string name) =>
+        (bool?)settings.Element(name) ?? false;
 }
