@@ -146,6 +146,20 @@ public class ContextGraphTests
     }
 
     [Test]
+    public async Task Advance_MismatchAtWordStart_RefundsAndRestartsInOneStep()
+    {
+        var graph = ContextGraph.Build(["SWIFT gpi", "MT103"], ModelChars, Boost);
+
+        var (afterSpace, _) = Feed(graph, "swift ");
+        var (_, restartDelta) = graph.Advance(afterSpace, 'm', atWordStart: true);
+        var (state, total) = Feed(graph, "swift mt103");
+
+        await Assert.That(restartDelta).IsEqualTo(Boost - 6 * Boost).Within(1e-6f);
+        await Assert.That(total).IsEqualTo(5 * Boost).Within(1e-6f);
+        await Assert.That(state).IsEqualTo(graph.Root);
+    }
+
+    [Test]
     public async Task Build_SkipsTermsWithCharsOutsideModel()
     {
         var skipped = new List<string>();
