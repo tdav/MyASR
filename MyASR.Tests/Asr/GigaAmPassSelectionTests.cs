@@ -39,12 +39,13 @@ public class GigaAmPassSelectionTests
     private static readonly TermDictionary Terms = TermDictionary.Parse("mt103\nswift");
 
     private static (GigaAmRnnTEngine Engine, FakeGreedy Greedy, FakeBeam Beam) Build(
-        bool supportsTermBiasing, Func<TermDictionary?>? terms)
+        bool supportsTermBiasing, Func<TermDictionary?>? terms, bool biasingEnabled = true)
     {
         var greedy = new FakeGreedy();
         var beam = new FakeBeam();
         var engine = new GigaAmRnnTEngine(new FakeFeatures(), greedy, beam, supportsTermBiasing, terms,
-            ModelChars, TermBiasing.DefaultBoostPerChar);
+            ModelChars, TermBiasing.DefaultBoostPerChar,
+            biasingEnabled: biasingEnabled);
         return (engine, greedy, beam);
     }
 
@@ -91,6 +92,19 @@ public class GigaAmPassSelectionTests
 
         var text = engine.Transcribe([0f], Duration, DecodePass.Final).Text;
 
+        await Assert.That(text).IsEqualTo("greedy");
+        await Assert.That(greedy.Calls).IsEqualTo(1);
+        await Assert.That(beam.Graphs.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Final_BiasingDisabledByDefault_UsesGreedy()
+    {
+        var (engine, greedy, beam) = Build(supportsTermBiasing: true, () => Terms, TermBiasing.EnabledByDefault);
+
+        var text = engine.Transcribe([0f], Duration, DecodePass.Final).Text;
+
+        await Assert.That(TermBiasing.EnabledByDefault).IsFalse();
         await Assert.That(text).IsEqualTo("greedy");
         await Assert.That(greedy.Calls).IsEqualTo(1);
         await Assert.That(beam.Graphs.Count).IsEqualTo(0);

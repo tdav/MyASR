@@ -11,6 +11,8 @@ var positional = new List<string>();
 string? modelId = null, termsPath = null;
 float boost = TermBiasing.DefaultBoostPerChar;
 int beam = TermBiasing.DefaultBeamWidth;
+// Follows the app default unless --beam or --boost asks for biasing explicitly.
+var biasing = TermBiasing.EnabledByDefault;
 try
 {
     for (var i = 0; i < args.Length; i++)
@@ -19,8 +21,8 @@ try
         {
             case "--model": modelId = args[++i]; break;
             case "--terms": termsPath = args[++i]; break;
-            case "--boost": boost = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
-            case "--beam": beam = int.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+            case "--boost": { boost = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); biasing = true; break; }
+            case "--beam": { beam = int.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); biasing = true; break; }
             default:
                 if (args[i].StartsWith("--", StringComparison.Ordinal)) throw new ArgumentException($"Unknown option {args[i]}");
                 positional.Add(args[i]);
@@ -52,8 +54,8 @@ var dictionaryTerms = dictionary?.Entries.Select(e => e.Canonical)
     .DistinctBy(TermMatcher.Normalize).ToArray() ?? [];
 // With a dictionary, a model that supports biasing decodes the final text with the biased beam.
 using var engine = GigaAmRnnTEngine.Create(new ModelPaths(ModelRoot.Resolve(), model),
-    dictionary is null ? null : () => dictionary, boost, beam);
-var decoder = dictionary is not null && dictionary.Entries.Count > 0 && model.SupportsTermBiasing ? "beam" : "greedy";
+    dictionary is null ? null : () => dictionary, boost, beam, biasingEnabled: biasing);
+var decoder = biasing && dictionary is not null && dictionary.Entries.Count > 0 && model.SupportsTermBiasing ? "beam" : "greedy";
 var rows = new List<Clip>();
 foreach (var line in File.ReadLines(manifest, Encoding.UTF8))
 {

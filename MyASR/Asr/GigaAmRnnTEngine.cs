@@ -7,8 +7,8 @@ namespace MyASR.Asr;
 
 /// <summary>
 /// GigaAM: 64-mel HTK log-mel features into an RNN-T decode. The preview is always greedy; the final
-/// text goes through the term-biased beam decoder when the model supports biasing and the term
-/// dictionary is enabled and not empty, otherwise greedy as well.
+/// text goes through the term-biased beam decoder when the model supports biasing, biasing is
+/// enabled (<see cref="TermBiasing.EnabledByDefault"/>) and the term dictionary is enabled and not empty, otherwise greedy as well.
 /// </summary>
 public sealed class GigaAmRnnTEngine : IPassAwareEngine
 {
@@ -19,6 +19,7 @@ public sealed class GigaAmRnnTEngine : IPassAwareEngine
     private readonly Func<TermDictionary?>? terms;
     private readonly IReadOnlySet<char> modelChars;
     private readonly float boostPerChar;
+    private readonly bool biasingEnabled;
     private readonly ILogger? logger;
     // Immutable pair swapped as a whole, so a reader never sees a graph of another dictionary.
     private volatile BuiltGraph? graphCache;
@@ -36,8 +37,10 @@ public sealed class GigaAmRnnTEngine : IPassAwareEngine
         Func<TermDictionary?>? terms,
         IReadOnlySet<char> modelChars,
         float boostPerChar,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        bool biasingEnabled = TermBiasing.EnabledByDefault)
     {
+        this.biasingEnabled = biasingEnabled;
         this.features = features;
         this.greedy = greedy;
         this.beam = beam;
@@ -57,7 +60,8 @@ public sealed class GigaAmRnnTEngine : IPassAwareEngine
         Func<TermDictionary?>? terms = null,
         float boostPerChar = TermBiasing.DefaultBoostPerChar,
         int beamWidth = TermBiasing.DefaultBeamWidth,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        bool biasingEnabled = TermBiasing.EnabledByDefault)
     {
         var vocab = Vocabulary.Load(paths.File(GigaAmFiles.Vocab));
         var network = new OnnxRnnTNetwork(
@@ -69,7 +73,7 @@ public sealed class GigaAmRnnTEngine : IPassAwareEngine
         var supports = paths.Model.SupportsTermBiasing;
         var beam = supports ? new RnnTBeamDecoder(network, vocab, beamWidth, paths.Model.MaxSymbolsPerStep) : null;
         return new GigaAmRnnTEngine(new MelSpectrogramExtractor(), greedy, beam, supports, terms,
-            vocab.Characters(), boostPerChar, logger);
+            vocab.Characters(), boostPerChar, logger, biasingEnabled);
     }
 
     public AsrResult Transcribe(ReadOnlySpan<float> pcm16kMono, TimeSpan audioDuration) =>
@@ -78,7 +82,7 @@ public sealed class GigaAmRnnTEngine : IPassAwareEngine
     public AsrResult Transcribe(ReadOnlySpan<float> pcm16kMono, TimeSpan audioDuration, DecodePass pass)
     {
         var mel = features.Extract(pcm16kMono);
-        if (pass == DecodePass.Final && supportsTermBiasing && beam is not null
+        if (pass == DecodePass.Final && biasingEnabled && supportsTermBiasing && beam is not null
             && CurrentGraph() is { IsEmpty: false } graph)
             return beam.Decode(mel, audioDuration, graph);
         return greedy.Decode(mel, audioDuration);
