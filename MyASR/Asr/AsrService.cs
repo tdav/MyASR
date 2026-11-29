@@ -10,8 +10,9 @@ public sealed class AsrService(
     Func<string, string>? postProcess = null)
     : IAsrService, IDisposable
 {
-    // Applied only to outgoing text (preview and final result); committed text stays raw,
-    // so a preview re-joined from it is processed once and the processing must be idempotent.
+    // Applied only to outgoing text (preview and final result); committed text stays raw and is
+    // re-joined and processed anew on each preview, so postProcess must give the same result for
+    // the same raw text (it need not be idempotent on its own output).
     private readonly Func<string, string> postProcess = postProcess ?? (text => text);
 
     private const int SampleRate = 16_000;
