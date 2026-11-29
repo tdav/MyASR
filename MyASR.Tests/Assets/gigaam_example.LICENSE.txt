@@ -1,0 +1,6 @@
+gigaam_example.wav
+Source: google/fleurs (Russian, dev split), file 9431768119098910349.wav, id 1552.
+Converted to 16 kHz mono PCM-16 (mono mix of the original float32 recording).
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Attribution: FLEURS, Google (Conneau et al., "FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech", 2022).
+Transcript: "Результаты анализа графиков будут размещены на общедоступном сайте."
