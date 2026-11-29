@@ -48,6 +48,26 @@ public class TermDictionaryStoreTests
     }
 
     [Test]
+    public async Task Store_LockedAtFirstRead_PicksUpUserTermsAfterRelease()
+    {
+        var path = NewPath();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "SWIFT | свифт\n");
+            var store = new TermDictionaryStore(() => Builtin, path);
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                await Assert.That(store.Current.Entries.Select(e => e.Canonical).ToArray())
+                    .IsEquivalentTo(new[] { "CLOB", "MT103" });
+            }
+
+            await Assert.That(store.Current.Entries.Any(e => e.Canonical == "SWIFT")).IsTrue();
+        }
+        finally { Cleanup(path); }
+    }
+
+    [Test]
     public async Task Store_LockedOrBrokenFile_KeepsPreviousDictionary()
     {
         var path = NewPath();

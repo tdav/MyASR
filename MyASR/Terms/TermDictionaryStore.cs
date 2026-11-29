@@ -90,7 +90,9 @@ public sealed class TermDictionaryStore
             {
                 // Keep the previous dictionary; the write time is not recorded, so the next access retries.
                 logger?.LogWarning(ex, "Could not read the personal term dictionary {Path}; keeping the previous one", userPath);
-                if (loaded) return;
+                builtin ??= TermDictionary.Parse(builtinText());
+                if (!loaded) current = builtin; // nothing loaded yet: serve built-in terms, but leave 'loaded' false so the next access retries
+                return;
             }
         }
 
