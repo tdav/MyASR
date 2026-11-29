@@ -45,13 +45,9 @@ var model = modelId is null
     : ModelCatalog.All.Single(m => m.Id == modelId);
 if (model.Kind != AsrEngineKind.RnnT)
     throw new ArgumentException("Select a GigaAM RNN-T model.");
-// Task 7: switch to TermDictionary.Parse
 var dictionaryTerms = termsPath is null || termsPath.Equals("none", StringComparison.OrdinalIgnoreCase)
     ? []
-    : File.ReadLines(termsPath, Encoding.UTF8)
-        .Select(l => l.Split('|')[0].Trim())
-        .Where(t => t.Length > 0 && !t.StartsWith('#'))
-        .Distinct(StringComparer.Ordinal).ToArray();
+    : TermDictionary.Parse(File.ReadAllText(termsPath, Encoding.UTF8)).Entries.Select(e => e.Canonical).ToArray();
 using var engine = GigaAmRnnTEngine.Create(new ModelPaths(ModelRoot.Resolve(), model));
 var rows = new List<Clip>();
 foreach (var line in File.ReadLines(manifest, Encoding.UTF8))
