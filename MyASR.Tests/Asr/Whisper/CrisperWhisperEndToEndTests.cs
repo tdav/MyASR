@@ -9,8 +9,8 @@ namespace MyASR.Tests.Asr.Whisper;
 /// <summary>
 /// Runs the real ONNX model. Gated at runtime exactly the way
 /// <see cref="MyASR.Tests.Asr.RnnTGreedyDecoderTests"/> gates GigaAM: each test checks its
-/// preconditions and, if they are missing, records a trivially-true assertion and returns rather
-/// than being marked skipped, so the test is genuinely exercised whenever the artefacts are
+/// preconditions and, if they are missing, reports missing optional assets
+/// as skipped, so the test is genuinely exercised whenever the artefacts are
 /// present and stays inert (not merely "skipped") otherwise.
 ///
 /// The artefacts are looked for under <see cref="ModelRoot.Resolve()"/> — MYASR_MODELS_DIR when
@@ -61,7 +61,7 @@ public class CrisperWhisperEndToEndTests
     {
         if (ModelFiles() is not { } paths || !File.Exists(SamplePath))
         {
-            await Assert.That(true).IsTrue(); // модель и/или russian_sample.wav отсутствуют — тест неактивен
+            Skip.Test("Optional CrisperWhisper weights or sample are missing.");
             return;
         }
 
@@ -86,7 +86,7 @@ public class CrisperWhisperEndToEndTests
     {
         if (ModelFiles() is not { } paths || !File.Exists(SamplePath))
         {
-            await Assert.That(true).IsTrue(); // модель и/или russian_sample.wav отсутствуют — тест неактивен
+            Skip.Test("Optional CrisperWhisper weights or sample are missing.");
             return;
         }
 
@@ -111,7 +111,7 @@ public class CrisperWhisperEndToEndTests
     {
         if (ModelFiles() is not { } paths)
         {
-            await Assert.That(true).IsTrue(); // каталог модели отсутствует — тест неактивен
+            Skip.Test("Optional CrisperWhisper weights or sample are missing.");
             return;
         }
 
@@ -142,7 +142,7 @@ public class CrisperWhisperEndToEndTests
     {
         if (ModelFiles() is not { } paths)
         {
-            await Assert.That(true).IsTrue(); // каталог модели отсутствует — тест неактивен
+            Skip.Test("Optional CrisperWhisper weights or sample are missing.");
             return;
         }
 

@@ -1,9 +1,7 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.Interactivity;
 using MyASR.Models;
-using Button = System.Windows.Controls.Button;
-using ProgressBar = System.Windows.Controls.ProgressBar;
 
 namespace MyASR.Tests;
 
@@ -16,72 +14,58 @@ public class DownloadWindowTests
             => acquire(progress, ct);
     }
 
-    private static Task<T> OnSta<T>(Func<T> run)
-    {
-        var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            try { result.SetResult(run()); }
-            catch (Exception ex) { result.SetException(ex); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        }) { IsBackground = true };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        return result.Task.WaitAsync(TimeSpan.FromSeconds(20));
-    }
-
     [Test]
-    public async Task RetryAfterFailure_ShowsDetailAndReturnsSuccess()
+    public Task RetryAfterFailure_ShowsDetailAndReturnsSuccess() => Ui.Run(async () =>
     {
-        var result = await OnSta(() =>
-        {
+        var owner = new Window();
+        owner.Show();
             DownloadForm dialog = null!;
             int attempts = 0;
             bool retryOffered = false;
             var provider = new Provider((_, _) =>
             {
                 if (++attempts > 1) return Task.CompletedTask;
-                dialog.Dispatcher.BeginInvoke(() =>
+                Dispatcher.UIThread.Post(() =>
                 {
-                    var retry = (Button)dialog.FindName("RetryButton");
+                    var retry = dialog.FindControl<Button>("RetryButton")!;
                     retryOffered = retry.IsVisible &&
-                        ((TextBlock)dialog.FindName("DetailText")).Text.Contains("I/O test");
+                        (dialog.FindControl<TextBlock>("DetailText")!).Text!.Contains("I/O test");
                     retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 });
                 return Task.FromException(new IOException("I/O test"));
             });
             dialog = new DownloadForm(provider, new ModelPaths(".", ModelCatalog.Default));
-            return (success: dialog.ShowDialog(), retryOffered, attempts);
-        });
+        var result = (success: await dialog.ShowDialog<bool>(owner), retryOffered, attempts);
+        owner.Close();
         await Assert.That(result.success).IsTrue();
         await Assert.That(result.retryOffered).IsTrue();
         await Assert.That(result.attempts).IsEqualTo(2);
-    }
+    });
 
     [Test]
-    public async Task ClosingDuringTransfer_ReportsProgressAndWaitsForCancellation()
+    public Task ClosingDuringTransfer_ReportsProgressAndWaitsForCancellation() => Ui.Run(async () =>
     {
-        var result = await OnSta(() =>
-        {
+        var owner = new Window();
+        owner.Show();
             DownloadForm dialog = null!;
             double percent = -1;
             bool cleanedUp = false;
             var provider = new Provider(async (progress, token) =>
             {
                 progress!.Report(new DownloadProgress("encoder", 50, 100, 2000, 0, 1));
-                _ = dialog.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                Dispatcher.UIThread.Post(() =>
                 {
-                    percent = ((ProgressBar)dialog.FindName("DownloadBar")).Value;
+                    percent = (dialog.FindControl<ProgressBar>("DownloadBar")!).Value;
                     dialog.Close();
                 });
                 try { await Task.Delay(Timeout.Infinite, token); }
                 finally { cleanedUp = token.IsCancellationRequested; }
             });
             dialog = new DownloadForm(provider, new ModelPaths(".", ModelCatalog.Default));
-            return (success: dialog.ShowDialog(), percent, cleanedUp);
-        });
+        var result = (success: await dialog.ShowDialog<bool>(owner), percent, cleanedUp);
+        owner.Close();
         await Assert.That(result.success).IsFalse();
         await Assert.That(result.percent).IsEqualTo(50);
         await Assert.That(result.cleanedUp).IsTrue();
-    }
+    });
 }

@@ -145,7 +145,11 @@ public class LegacyModelLayoutTests
 
             // FileShare.None makes File.Move throw an IOException (sharing violation) for
             // this one file, simulating antivirus/another process holding a handle.
-            lockedHandle = new FileStream(lockedPath, FileMode.Open, FileAccess.Read, FileShare.None);
+            if (OperatingSystem.IsWindows())
+                lockedHandle = new FileStream(lockedPath, FileMode.Open, FileAccess.Read, FileShare.None);
+            else
+                // Unix permits renaming an open file. A directory at the destination blocks the move.
+                Directory.CreateDirectory(Path.Combine(root, "gigaam-v3", lockedName));
 
             var moved = LegacyModelLayout.Migrate(root, ModelCatalog.GigaAmV3);
 

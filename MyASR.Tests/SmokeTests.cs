@@ -1,10 +1,18 @@
+using MyASR.Asr;
+
 namespace MyASR.Tests;
 
 public class SmokeTests
 {
     [Test]
-    public async Task Sanity_OnePlusOne_Equals_Two()
+    public async Task RecognitionRunsWithoutDesktopDependencies()
     {
-        await Assert.That(1 + 1).IsEqualTo(2);
+        var core = typeof(AsrService).Assembly;
+        await Assert.That(core.GetName().Name).IsEqualTo("MyASR.Core");
+        foreach (var dependency in core.GetReferencedAssemblies())
+        {
+            await Assert.That(dependency.Name!.StartsWith("Avalonia", StringComparison.Ordinal)).IsFalse();
+            await Assert.That(dependency.Name).IsNotEqualTo("PresentationFramework");
+        }
     }
 }

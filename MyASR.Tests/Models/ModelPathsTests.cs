@@ -24,7 +24,7 @@ public class ModelPathsTests
     [Test]
     public async Task ModelRoot_Default_PointsTo_LocalAppData_MyASR_Models()
     {
-        await Assert.That(ModelRoot.Resolve(EnvWith(null))).EndsWith("MyASR\\models");
+        await Assert.That(ModelRoot.Resolve(EnvWith(null))).EndsWith(Path.Combine("MyASR", "models"));
     }
 
     [Test]
@@ -36,22 +36,22 @@ public class ModelPathsTests
     [Test]
     public async Task ModelRoot_BlankEnvironmentValue_IsIgnored()
     {
-        await Assert.That(ModelRoot.Resolve(EnvWith("   "))).EndsWith("MyASR\\models");
+        await Assert.That(ModelRoot.Resolve(EnvWith("   "))).EndsWith(Path.Combine("MyASR", "models"));
     }
 
     [Test]
     public async Task Root_IsRootPlusModelFolder()
     {
         var paths = new ModelPaths(@"C:\m", ModelCatalog.GigaAmV3);
-        await Assert.That(paths.Root).IsEqualTo(@"C:\m\gigaam-v3");
+        await Assert.That(paths.Root).IsEqualTo(Path.Combine(@"C:\m", "gigaam-v3"));
     }
 
     [Test]
     public async Task File_CombinesModelRootWithLocalName()
     {
         var paths = new ModelPaths(@"C:\m", ModelCatalog.GigaAmV3);
-        await Assert.That(paths.File(GigaAmFiles.Encoder)).IsEqualTo(@"C:\m\gigaam-v3\v3_rnnt_encoder.onnx");
-        await Assert.That(paths.File(GigaAmFiles.Vocab)).IsEqualTo(@"C:\m\gigaam-v3\v3_vocab.txt");
+        await Assert.That(paths.File(GigaAmFiles.Encoder)).IsEqualTo(Path.Combine(@"C:\m", "gigaam-v3", "v3_rnnt_encoder.onnx"));
+        await Assert.That(paths.File(GigaAmFiles.Vocab)).IsEqualTo(Path.Combine(@"C:\m", "gigaam-v3", "v3_vocab.txt"));
     }
 
     [Test]

@@ -7,8 +7,9 @@ using MyASR.Hotkeys;
 using MyASR.Models;
 using MyASR.Terms;
 using System.ComponentModel;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Controls;
+using Avalonia;
+using Avalonia.Threading;
 using System.IO;
 using System.Net.Http;
 
@@ -17,8 +18,17 @@ namespace MyASR;
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args) => AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
+}
+
+public partial class App : Application
+{
+    public override void Initialize() => Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
     {
+        base.OnFrameworkInitializationCompleted();
+        if (ApplicationLifetime is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime app) return;
         var services = new ServiceCollection();
         services.AddLogging(b =>
         {
@@ -29,7 +39,7 @@ internal static class Program
         // One settings instance: the main window edits it, and term post-processing reads it at call time.
         var settings = UserSettings.Load();
         services.AddSingleton(settings);
-        services.AddSingleton<HttpClient>();
+        services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromMinutes(15) });
         services.AddSingleton<IModelSourceResolver>(_ =>
             new ModelSourceResolver(settings.ModelSources));
         services.AddSingleton<IModelProvider, ModelProvider>();
@@ -38,23 +48,23 @@ internal static class Program
             var root = ModelRoot.Resolve();
             return descriptor => new ModelPaths(root, descriptor);
         });
-        services.AddSingleton<IMicCapture, WasapiMicCapture>();
-        services.AddSingleton<IHotkeyManager, WindowsHotkeyManager>();
-
-        // Engines are built lazily because they require model files on disk.
-        services.AddSingleton<Func<ModelDescriptor, IAsrEngine>>(sp =>
+        if (OperatingSystem.IsMacOS())
         {
-            var pathsFor = sp.GetRequiredService<Func<ModelDescriptor, ModelPaths>>();
+            services.AddSingleton<IMicCapture, MacMicCapture>();
+            services.AddSingleton<IHotkeyManager, MacHotkeys>();
+        }
+        else
+        {
+            services.AddSingleton<IMicCapture, WasapiMicCapture>();
+            services.AddSingleton<IHotkeyManager, WindowsHotkeyManager>();
+        }
+
+        services.AddSingleton(sp =>
+        {
             var store = sp.GetRequiredService<TermDictionaryStore>();
-            // Read on every final decode, so toggling terms or editing terms.txt applies to the next result.
-            Func<TermDictionary?> terms = () => settings.TermsEnabled ? store.Current : null;
-            return descriptor => descriptor.Kind switch
-            {
-                AsrEngineKind.RnnT => GigaAmRnnTEngine.Create(pathsFor(descriptor), terms,
-                    logger: sp.GetService<ILogger<GigaAmRnnTEngine>>()),
-                AsrEngineKind.Whisper => WhisperOnnxEngine.Create(pathsFor(descriptor)),
-                _ => throw new NotSupportedException($"Движок {descriptor.Kind} ещё не реализован.")
-            };
+            return new RecognitionPipeline(() => settings.TermsEnabled ? store.Current : null,
+                () => settings.ContextEnabled, ModelRoot.ContextFolder(),
+                settings.LanguageModel, logger: sp.GetService<ILogger<RecognitionPipeline>>());
         });
 
         services.AddSingleton(sp => new TermDictionaryStore(
@@ -63,10 +73,9 @@ internal static class Program
 
         services.AddSingleton<IAsrService>(sp => new AsrService(
             sp.GetRequiredService<IMicCapture>(),
-            sp.GetRequiredService<Func<ModelDescriptor, IAsrEngine>>(),
-            ModelCatalog.Default,
-            TermPostProcess(sp.GetRequiredService<TermDictionaryStore>(), settings,
-                sp.GetService<ILogger<TermDictionaryStore>>())));
+            descriptor => sp.GetRequiredService<RecognitionPipeline>().Create(new ModelPaths(ModelRoot.Resolve(), descriptor)),
+            ModelCatalog.ById(settings.ModelId),
+            sp.GetRequiredService<RecognitionPipeline>().Apply));
 
         services.AddSingleton<Func<ModelDescriptor, DownloadForm>>(sp => descriptor => new DownloadForm(
             sp.GetRequiredService<IModelProvider>(),
@@ -74,16 +83,17 @@ internal static class Program
             sp.GetService<ILogger<DownloadForm>>()));
         services.AddTransient<Main>();
 
-        using var sp = services.BuildServiceProvider();
-        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        AppTheme.Apply(app, settings.DarkTheme);
+        var sp = services.BuildServiceProvider();
+        app.Exit += (_, _) => sp.Dispose();
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        RequestedThemeVariant = settings.DarkTheme ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
         var splash = new SplashForm();
-        using var startup = new CancellationTokenSource();
+        var startup = new CancellationTokenSource();
         splash.Closing += CancelStartup;
-        splash.ContentRendered += StartMainWindow;
-        app.Run(splash);
+        splash.Opened += StartMainWindow;
+        splash.Show();
 
-        void CancelStartup(object? sender, CancelEventArgs e)
+        void CancelStartup(object? sender, WindowClosingEventArgs e)
         {
             e.Cancel = true;
             startup.Cancel();
@@ -92,14 +102,14 @@ internal static class Program
 
         async void StartMainWindow(object? sender, EventArgs e)
         {
-            splash.ContentRendered -= StartMainWindow;
+            splash.Opened -= StartMainWindow;
             try
             {
                 startup.Token.ThrowIfCancellationRequested();
                 var main = sp.GetRequiredService<Main>();
                 if (!await main.PrepareAsync(splash, startup.Token)) return;
                 splash.ReportReady();
-                await Dispatcher.Yield(DispatcherPriority.Background);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                 startup.Token.ThrowIfCancellationRequested();
                 app.MainWindow = main;
                 main.Show();
@@ -111,11 +121,12 @@ internal static class Program
                 if (!startup.IsCancellationRequested)
                 {
                     System.Diagnostics.Trace.TraceError("Ошибка запуска MyASR: {0}", ex);
-                    new ErrorWindow("Не удалось подготовить диктовку", ex.Message) { Owner = splash }.ShowDialog();
+                    await new ErrorWindow("Не удалось подготовить диктовку", ex.Message).ShowDialog(splash);
                 }
             }
             finally
             {
+                startup.Dispose();
                 splash.Closing -= CancelStartup;
                 splash.Close();
                 if (app.ShutdownMode == ShutdownMode.OnExplicitShutdown) app.Shutdown();
@@ -123,45 +134,13 @@ internal static class Program
         }
     }
 
-    /// <summary>
-    /// Exact term replacement for recognized text. Reads <see cref="UserSettings.TermsEnabled"/> on every call,
-    /// so the checkbox takes effect on the next text; the replacer is rebuilt only when the dictionary changes.
-    /// </summary>
-    private static Func<string, string> TermPostProcess(TermDictionaryStore store, UserSettings settings, ILogger? logger)
-    {
-        CachedReplacer? cached = null;
-        return text =>
-        {
-            if (!settings.TermsEnabled) return text;
-            try
-            {
-                var dictionary = store.Current;
-                var replacer = Volatile.Read(ref cached);
-                if (replacer is null || !ReferenceEquals(replacer.Dictionary, dictionary))
-                {
-                    replacer = new CachedReplacer(dictionary, new TermReplacer(dictionary));
-                    Volatile.Write(ref cached, replacer);
-                }
-                return replacer.Replacer.Apply(text);
-            }
-            catch (Exception ex)
-            {
-                // Losing a correction is better than losing the dictated text.
-                logger?.LogWarning(ex, "Term replacement failed; returning the recognized text unchanged");
-                return text;
-            }
-        };
-    }
-
-    private sealed record CachedReplacer(TermDictionary Dictionary, TermReplacer Replacer);
-
     private static void AddFileLogging(ILoggingBuilder b)
     {
         var logDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "MyASR", "logs");
         Directory.CreateDirectory(logDir);
-        var path = Path.Combine(logDir, $"app-{DateTime.Now:yyyyMMdd}.log");
+        var path = Path.Combine(logDir, $"app-{DateTime.Now:yyyyMMdd}-{Environment.ProcessId}.log");
         var writer = new StreamWriter(path, append: true) { AutoFlush = true };
         b.AddProvider(new SimpleFileLoggerProvider(writer));
     }

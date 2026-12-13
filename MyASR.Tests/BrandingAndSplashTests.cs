@@ -1,37 +1,38 @@
-using System.Windows.Media.Imaging;
-using TUnit.Core.Executors;
+using Avalonia.Controls;
+using Avalonia.Platform;
 
 namespace MyASR.Tests;
 
 public class BrandingAndSplashTests
 {
-    [Test, STAThreadExecutor]
-    public async Task ShippedIcon_ContainsSmallAndHighResolutionFrames()
+    [Test]
+    public Task ShippedIcon_ContainsSmallAndHighResolutionFrames() => Ui.Run(async () =>
     {
-        using var stream = System.Windows.Application.GetResourceStream(
-            new Uri("/MyASR;component/icon.ico", UriKind.Relative)).Stream;
-        var icon = BitmapDecoder.Create(stream,
-            BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        using var data = new BinaryReader(AssetLoader.Open(new Uri("avares://MyASR/icon.ico")));
+        data.ReadUInt32();
+        var frames = new int[data.ReadUInt16()];
+        for (var i=0; i<frames.Length; i++)
+        {
+            var size=data.ReadByte();
+            frames[i]=size==0 ? 256 : size;
+            data.ReadBytes(15);
+        }
+        await Assert.That(frames).IsEquivalentTo([16, 24, 32, 48, 64, 128, 256]);
+    });
 
-        await Assert.That(icon.Frames.Select(frame => frame.PixelWidth).ToArray())
-            .IsEquivalentTo([16, 24, 32, 48, 64, 128, 256]);
-    }
-
-    [Test, STAThreadExecutor]
-    public async Task Splash_ShowsCompletedStagesAndIndeterminateModelLoading()
+    [Test]
+    public Task Splash_ShowsCompletedStagesAndIndeterminateModelLoading() => Ui.Run(async () =>
     {
         var splash = new SplashForm();
         try
         {
-            var bar = (System.Windows.Controls.ProgressBar)splash.FindName("StageProgress");
-            var counter = (System.Windows.Controls.TextBlock)splash.FindName("StageCount");
-            var label = (System.Windows.Controls.TextBlock)splash.FindName("StageLabel");
+            var bar = splash.FindControl<ProgressBar>("StageProgress")!;
+            var counter = splash.FindControl<TextBlock>("StageCount")!;
+            var label = splash.FindControl<TextBlock>("StageLabel")!;
             var stage = splash.ShowStageAsync(3, "Загрузка модели", indeterminate: true);
-            splash.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             await stage;
             var during = (bar.IsIndeterminate, bar.Value, counter.Text, status: label.Text);
             var finalStage = splash.ShowStageAsync(4, "Настройка клавиш");
-            splash.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             await finalStage;
             var beforeCompletion = (bar.IsIndeterminate, bar.Value);
             splash.ReportReady();
@@ -45,5 +46,5 @@ public class BrandingAndSplashTests
         {
             splash.Close();
         }
-    }
+    });
 }

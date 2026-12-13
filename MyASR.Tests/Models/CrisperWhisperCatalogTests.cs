@@ -53,10 +53,10 @@ public class CrisperWhisperCatalogTests
     }
 
     [Test]
-    public async Task Default_IsStillGigaAm_BecauseRussianQualityIsUnverified()
+    public async Task Default_IsGigaAmV4ForRussianDictation()
     {
         await Assert.That(ModelCatalog.Default.Kind).IsEqualTo(AsrEngineKind.RnnT);
-        await Assert.That(ModelCatalog.Default.Id).IsEqualTo("gigaam-v3-e2e-rnnt-int8");
+        await Assert.That(ModelCatalog.Default.Id).IsEqualTo("gigaam-v4-e2e-rnnt-int8");
     }
 
     [Test]

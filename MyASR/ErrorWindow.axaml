@@ -1,0 +1,6 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="MyASR.ErrorWindow" Width="460" SizeToContent="Height" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22" Spacing="18">
+    <ScrollViewer MaxHeight="300"><SelectableTextBlock Name="Details" TextWrapping="Wrap"/></ScrollViewer>
+    <Button Content="Закрыть" Name="CloseButton" IsCancel="True" HorizontalAlignment="Right"/>
+  </StackPanel>
+</Window>
