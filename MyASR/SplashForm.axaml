@@ -1,0 +1,8 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="MyASR.SplashForm" Title="MyASR" Width="460" SizeToContent="Height" CanResize="False">
+  <StackPanel Margin="26" Spacing="14">
+    <TextBlock Text="MyASR" Classes="heading" FontSize="24"/>
+    <TextBlock Name="StageLabel" TextWrapping="Wrap"/>
+    <ProgressBar Name="StageProgress" Maximum="4" Height="6"/>
+    <TextBlock Name="StageCount" Classes="note"/>
+  </StackPanel>
+</Window>

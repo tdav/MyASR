@@ -8,7 +8,7 @@ public class ModelCatalogTests
     public async Task All_IsNotEmpty_AndDefaultIsGigaAmE2eInt8()
     {
         await Assert.That(ModelCatalog.All).IsNotEmpty();
-        await Assert.That(ModelCatalog.Default.Id).IsEqualTo("gigaam-v3-e2e-rnnt-int8");
+        await Assert.That(ModelCatalog.Default.Id).IsEqualTo("gigaam-v4-e2e-rnnt-int8");
     }
 
     [Test]

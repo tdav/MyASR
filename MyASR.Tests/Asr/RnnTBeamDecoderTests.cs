@@ -43,6 +43,17 @@ public class RnnTBeamDecoderTests
             .Decode(new float[1, 1], TimeSpan.FromSeconds(1), graph).Text;
 
     [Test]
+    public async Task Beam_AlternativesAreUniqueSortedAndIncludeSeparateBonuses()
+    {
+        var decoder = new RnnTBeamDecoder(AmbiguousNetwork(),MakeVocab());
+        var result = decoder.Decode(new float[1,1],TimeSpan.FromSeconds(1),Graph("abc"));
+        await Assert.That(result.Candidates[0].Text).IsEqualTo(result.Text);
+        await Assert.That(result.Candidates[0].TermBonus).IsGreaterThan(0f);
+        await Assert.That(result.Candidates.Select(x=>x.Text).Distinct().Count()).IsEqualTo(result.Candidates.Count);
+        await Assert.That(result.Candidates.SequenceEqual(result.Candidates.OrderByDescending(x=>x.Score))).IsTrue();
+    }
+
+    [Test]
     public async Task Beam_ClearAcoustics_MatchesGreedy()
     {
         // Two tokens in frame 0, one in frame 2, nothing in frame 1.

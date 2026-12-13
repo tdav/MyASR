@@ -56,3 +56,5 @@ Thumbs.db
 
 # Tool workspaces (export venvs, downloaded weights, exported ONNX) — never commit
 build/
+!MyASR.Core/Models/
+__pycache__/

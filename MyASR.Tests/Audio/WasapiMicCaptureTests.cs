@@ -36,6 +36,7 @@ public class WasapiMicCaptureTests
     [Test]
     public async Task EnumerateDevices_ViaNativeComVtable_ReturnsListWithoutThrowing()
     {
+        if (!OperatingSystem.IsWindows()) return;
         using var capture = new WasapiMicCapture();
         var devices = capture.EnumerateDevices();
         await Assert.That(devices).IsNotNull();

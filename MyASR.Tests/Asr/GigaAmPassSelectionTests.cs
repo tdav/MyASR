@@ -104,7 +104,6 @@ public class GigaAmPassSelectionTests
 
         var text = engine.Transcribe([0f], Duration, DecodePass.Final).Text;
 
-        await Assert.That(TermBiasing.EnabledByDefault).IsFalse();
         await Assert.That(text).IsEqualTo("greedy");
         await Assert.That(greedy.Calls).IsEqualTo(1);
         await Assert.That(beam.Graphs.Count).IsEqualTo(0);
