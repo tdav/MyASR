@@ -1,31 +1,146 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="MyASR.App">
+  <Application.Resources>
+    <!-- Палитра Swiss Blue (design.json): роли Swiss.* и переопределение ключей темы Fluent. -->
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="SystemAccentColor">#0065CE</Color>
+          <SolidColorBrush x:Key="Swiss.Surface" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="Swiss.Bar" Color="#F3F5F9"/>
+          <SolidColorBrush x:Key="Swiss.BarHover" Color="#E2EAF6"/>
+          <SolidColorBrush x:Key="Swiss.BarPressed" Color="#D4E4F7"/>
+          <SolidColorBrush x:Key="Swiss.Field" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="Swiss.Line" Color="#D4DAE4"/>
+          <SolidColorBrush x:Key="Swiss.Edge" Color="#788497"/>
+          <SolidColorBrush x:Key="Swiss.Ink" Color="#151F2E"/>
+          <SolidColorBrush x:Key="Swiss.InkMuted" Color="#4D5B70"/>
+          <SolidColorBrush x:Key="Swiss.InkDisabled" Color="#778396"/>
+          <SolidColorBrush x:Key="Swiss.Accent" Color="#0065CE"/>
+          <SolidColorBrush x:Key="Swiss.OnAccent" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="Swiss.Focus" Color="#005DC1"/>
+          <SolidColorBrush x:Key="Swiss.Track" Color="#CDD8E6"/>
+          <SolidColorBrush x:Key="Swiss.Button" Color="#FFFFFF"/>
+
+          <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E2EAF6"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D4E4F7"/>
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#D4DAE4"/>
+          <SolidColorBrush x:Key="ButtonForeground" Color="#151F2E"/>
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#0065CE"/>
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#005DC1"/>
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#E2EAF6"/>
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#788497"/>
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#788497"/>
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#005DC1"/>
+          <SolidColorBrush x:Key="TextControlForeground" Color="#151F2E"/>
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#4D5B70"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#005DC1"/>
+          <SolidColorBrush x:Key="ToolTipBackground" Color="#F3F5F9"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="SystemAccentColor">#49A3E6</Color>
+          <SolidColorBrush x:Key="Swiss.Surface" Color="#393F46"/>
+          <SolidColorBrush x:Key="Swiss.Bar" Color="#414751"/>
+          <SolidColorBrush x:Key="Swiss.BarHover" Color="#505969"/>
+          <SolidColorBrush x:Key="Swiss.BarPressed" Color="#364459"/>
+          <SolidColorBrush x:Key="Swiss.Field" Color="#2D343B"/>
+          <SolidColorBrush x:Key="Swiss.Line" Color="#59616C"/>
+          <SolidColorBrush x:Key="Swiss.Edge" Color="#9FAAB9"/>
+          <SolidColorBrush x:Key="Swiss.Ink" Color="#F5F8FF"/>
+          <SolidColorBrush x:Key="Swiss.InkMuted" Color="#D3D9E2"/>
+          <SolidColorBrush x:Key="Swiss.InkDisabled" Color="#A5AFBD"/>
+          <SolidColorBrush x:Key="Swiss.Accent" Color="#49A3E6"/>
+          <SolidColorBrush x:Key="Swiss.OnAccent" Color="#111C26"/>
+          <SolidColorBrush x:Key="Swiss.Focus" Color="#6FBEFF"/>
+          <SolidColorBrush x:Key="Swiss.Track" Color="#232C34"/>
+          <SolidColorBrush x:Key="Swiss.Button" Color="#4B525D"/>
+
+          <SolidColorBrush x:Key="ButtonBackground" Color="#4B525D"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#505969"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#364459"/>
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#59616C"/>
+          <SolidColorBrush x:Key="ButtonForeground" Color="#F5F8FF"/>
+          <SolidColorBrush x:Key="AccentButtonBackground" Color="#49A3E6"/>
+          <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#6FBEFF"/>
+          <SolidColorBrush x:Key="AccentButtonForeground" Color="#111C26"/>
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#2D343B"/>
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#505969"/>
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#9FAAB9"/>
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#393F46"/>
+          <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#393F46"/>
+          <SolidColorBrush x:Key="TextControlBackground" Color="#2D343B"/>
+          <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#2D343B"/>
+          <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#2D343B"/>
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#9FAAB9"/>
+          <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#6FBEFF"/>
+          <SolidColorBrush x:Key="TextControlForeground" Color="#F5F8FF"/>
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#D3D9E2"/>
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#6FBEFF"/>
+          <SolidColorBrush x:Key="ToolTipBackground" Color="#414751"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <CornerRadius x:Key="ControlCornerRadius">5</CornerRadius>
+      <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme/>
     <Style Selector="Window">
       <Setter Property="Icon" Value="/icon.ico"/>
+      <Setter Property="FontFamily" Value="Segoe UI"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="WindowStartupLocation" Value="CenterScreen"/>
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource Swiss.Surface}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Swiss.Ink}"/>
     </Style>
     <Style Selector="Button, ComboBox">
-      <Setter Property="CornerRadius" Value="7"/>
-      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="MinHeight" Value="32"/>
     </Style>
     <Style Selector="Button">
+      <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      <Setter Property="Padding" Value="13,6"/>
+      <Setter Property="Padding" Value="12,4"/>
+    </Style>
+    <!-- Круглая кнопка записи. -->
+    <Style Selector="Button.round">
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Height" Value="44"/>
+      <Setter Property="CornerRadius" Value="22"/>
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+    <!-- Кнопка-значок без рамки. -->
+    <Style Selector=":is(Button).icon">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource Swiss.InkMuted}"/>
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
     <Style Selector="CheckBox">
-      <Setter Property="Padding" Value="10,0,0,0"/>
+      <Setter Property="Padding" Value="8,0,0,0"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Foreground" Value="{DynamicResource Swiss.Accent}"/>
+      <Setter Property="Background" Value="{DynamicResource Swiss.Track}"/>
+      <Setter Property="CornerRadius" Value="4"/>
+    </Style>
     <Style Selector="TextBlock.note">
-      <Setter Property="Opacity" Value="0.76"/>
+      <Setter Property="Foreground" Value="{DynamicResource Swiss.InkMuted}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
