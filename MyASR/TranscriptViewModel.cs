@@ -7,6 +7,8 @@ public sealed class TranscriptViewModel : INotifyPropertyChanged
     private string history = "", draft = "";
     public bool Active { get; private set; }
     public string Text => history + draft;
+    /// <summary>Последняя распознанная фраза; пустая строка, пока истории нет.</summary>
+    public string LastLine => history.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
     public bool HasHistory => history.Length != 0;
     public bool HasText => HasHistory || draft.Length != 0;
     public string ClearLabel => Active ? "Очистить историю" : "Очистить";

@@ -11,6 +11,9 @@ public sealed class UserSettings
     public string Hotkey { get; set; } = "Ctrl+Shift+X";
     public bool GlobalHotkey { get; set; } = true;
 
+    /// <summary>Раскрыта ли нижняя часть главного окна (расшифровка и настройки).</summary>
+    public bool Expanded { get; set; }
+
     /// <summary>Whether dictionary terms are used to bias and correct recognition.</summary>
     public string? LanguageModel { get; set; } = "rubert-tiny";
     public bool ContextEnabled { get; set; } = true;

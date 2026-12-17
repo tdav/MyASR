@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -85,7 +86,14 @@ public partial class Main : Window
         meterTimer.Tick += (_, _) => UpdateMeter();
         ModelCombo.SelectionChanged += async (_, _) => await SwitchSelectionAsync();
         RecordButton.Click += (_, _) => ToggleRecording();
-        ClearButton.Click += (_, _) => transcript.Clear();
+        ClearButton.Click += (_, _) => { transcript.Clear(); UpdateControls(); };
+        Details.IsVisible = this.settings.Expanded;
+        ExpandGlyph.RenderTransform = new RotateTransform(this.settings.Expanded ? 180 : 0);
+        ExpandButton.Click += (_, _) =>
+        {
+            this.settings.Expanded = Details.IsVisible = !Details.IsVisible;
+            ExpandGlyph.RenderTransform = new RotateTransform(Details.IsVisible ? 180 : 0);
+        };
         CopyButton.Click += (_, _) => CopyText(transcript.Text);
         ThemeCheck.IsChecked = this.settings.DarkTheme;
         ThemeCheck.Click += (_, _) =>
@@ -222,6 +230,7 @@ public partial class Main : Window
         DeviceCombo.IsEnabled = ModelCombo.IsEnabled;
         RecordButton.IsEnabled = !preparing && modelReady && DeviceCombo.SelectedItem != null && (idle || recording);
         RecordLabel.Text = recording ? "Остановить запись" : "Начать запись";
+        AutomationProperties.SetName(RecordButton, RecordLabel.Text);
         RecordGlyph.Data = Geometry.Parse(recording ? "M2 2H18V18H2Z" :
             "M10 1 A3 3 0 0 0 7 4 V10 A3 3 0 0 0 13 10 V4 A3 3 0 0 0 10 1 M3 9H5V10A5 5 0 0 0 15 10V9H17V10A7 7 0 0 1 11 17V20H9V17A7 7 0 0 1 3 10Z");
         ContextCheck.IsEnabled = TermsCheck.IsChecked == true && idle && !preparing;
@@ -233,6 +242,8 @@ public partial class Main : Window
             _ when !modelReady => ModelSelectionPolicy.NoModelLoadedStatusText(),
             _ when DeviceCombo.SelectedItem == null => "Подключите микрофон и перезапустите приложение.",
             _ when settings.GlobalHotkey && !hotkeyRegistered => $"Сочетание {settings.Hotkey} занято. Для записи используйте кнопку.",
+            // В покое строка пульта показывает последнюю фразу, пока она есть.
+            _ when transcript.LastLine.Length > 0 => transcript.LastLine,
             _ => selectedModel.LicenceNote ?? "Последняя распознанная фраза автоматически копируется в буфер обмена."
         };
     }
@@ -330,6 +341,7 @@ public partial class Main : Window
         var line = transcript.Finish(result.Text);
         ResultBox.CaretIndex = transcript.Text.Length;
         if (line.Length > 0) CopyText(line);
+        UpdateControls();
     });
 
     private void RecognitionFailed(Exception error) => PostRecognitionEvent(() =>

@@ -1,71 +1,76 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:MyASR" x:Class="MyASR.Main" x:DataType="local:TranscriptViewModel"
-        Title="MyASR" Width="760" Height="680" MinWidth="490" MinHeight="545">
-  <Grid Margin="22,16,22,18" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="12">
-    <Grid ColumnDefinitions="*,Auto">
-      <TextBlock Classes="heading" Text="Диктовка" FontSize="23"/>
-      <Button x:Name="Preferences" Grid.Column="1" Content="Настройки">
-        <Button.Flyout>
-          <Flyout><StackPanel Spacing="6" MinWidth="200">
-            <CheckBox x:Name="ThemeCheck" Content="Тёмная тема"/>
-            <CheckBox x:Name="StartupCheck" Content="Запускать при входе"/>
-            <Separator/>
-            <TextBlock x:Name="PackStatus" Classes="note" MaxWidth="265"/>
-          </StackPanel></Flyout>
-        </Button.Flyout>
-      </Button>
-    </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="8">
-      <TextBlock Classes="note" Text="Микрофон"/>
-      <ComboBox x:Name="DeviceCombo" Grid.Column="1" AutomationProperties.Name="Микрофон" PlaceholderText="Нет доступных микрофонов" ToolTip.Tip="{Binding #DeviceCombo.SelectedItem}">
-        <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object">
-          <TextBlock Text="{Binding .}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-        </DataTemplate></ComboBox.ItemTemplate>
-      </ComboBox>
-      <TextBlock Classes="note" Text="Модель" Grid.Row="1"/>
-      <ComboBox x:Name="ModelCombo" Grid.Column="1" Grid.Row="1" AutomationProperties.Name="Модель распознавания"
-                ToolTip.Tip="{Binding #ModelCombo.SelectedItem}">
-        <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object">
-          <TextBlock Text="{Binding .}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-        </DataTemplate></ComboBox.ItemTemplate>
-      </ComboBox>
-    </Grid>
-    <WrapPanel Grid.Row="2" Orientation="Horizontal">
-      <CheckBox x:Name="TermsCheck" Content="Словарь терминов" Margin="0,0,14,0"/>
-      <CheckBox x:Name="ContextCheck" Content="Контекст" ToolTip.Tip="Уточнять слова по соседним словам и вариантам распознавания" Margin="0,0,14,0"/>
-      <Button x:Name="OpenTermsButton" Content="Словарь…" ToolTip.Tip="Открыть личный словарь"/>
-    </WrapPanel>
-    <Border Grid.Row="3" CornerRadius="12" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="14">
-      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
-        <Button x:Name="RecordButton" Classes="accent" Grid.RowSpan="2" Height="54" MinWidth="200" IsEnabled="False">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <PathIcon x:Name="RecordGlyph" Width="17" Height="17"/>
-            <TextBlock x:Name="RecordLabel" VerticalAlignment="Center" FontWeight="SemiBold" Text="Начать запись"/>
+        Title="MyASR" Width="400" SizeToContent="Height" CanResize="False" WindowStartupLocation="Manual">
+  <StackPanel>
+    <!-- Пульт: виден всегда. -->
+    <Grid Margin="12" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+      <Button x:Name="RecordButton" Classes="accent round" IsEnabled="False">
+        <PathIcon x:Name="RecordGlyph" Width="20" Height="20"/>
+        <ToolTip.Tip>
+          <StackPanel Spacing="2">
+            <TextBlock x:Name="RecordLabel" Text="Начать запись"/>
+            <TextBlock x:Name="HotkeyHint" Classes="note"/>
           </StackPanel>
-        </Button>
-        <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-          <TextBlock x:Name="ClockLabel" Text="00:00" FontSize="18" FontWeight="SemiBold"/>
-          <TextBlock x:Name="LevelLabel" Classes="note" Grid.Column="1" Text="— дБ"/>
-        </Grid>
-        <ProgressBar Grid.Row="1" Grid.Column="1" x:Name="LevelMeter" Maximum="60" Height="6" CornerRadius="3"/>
+        </ToolTip.Tip>
+      </Button>
+      <Grid Grid.Column="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6" VerticalAlignment="Center">
+        <TextBlock x:Name="ClockLabel" Text="00:00" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock x:Name="LevelLabel" Classes="note" Grid.Column="1" Text="— дБ"/>
+        <ProgressBar x:Name="LevelMeter" Grid.Row="1" Grid.ColumnSpan="2" Maximum="60" Height="6" MinWidth="0"/>
       </Grid>
-    </Border>
-    <Grid Grid.Row="4" ColumnDefinitions="Auto,*" ColumnSpacing="12">
-      <TextBlock Classes="heading" Text="Расшифровка"/>
-      <TextBlock x:Name="HotkeyHint" Grid.Column="1" Classes="note" HorizontalAlignment="Right"/>
+      <Button x:Name="CopyButton" Classes="icon" Grid.Column="2" IsEnabled="{Binding HasText}"
+              ToolTip.Tip="Копировать" AutomationProperties.Name="Копировать">
+        <PathIcon Width="16" Height="16" Data="F0 M7 1H17V13H15V3H7Z M3 5H13V19H3Z M5 7V17H11V7Z"/>
+      </Button>
+      <Button x:Name="ExpandButton" Classes="icon" Grid.Column="3"
+              ToolTip.Tip="Расшифровка и настройки" AutomationProperties.Name="Показать расшифровку и настройки">
+        <PathIcon x:Name="ExpandGlyph" Width="14" Height="14" Data="M3 6L10 13L17 6L18.5 7.5L10 16L1.5 7.5Z"/>
+      </Button>
+      <TextBlock x:Name="StatusLabel" Classes="note" Grid.Row="1" Grid.ColumnSpan="4" TextWrapping="NoWrap"
+                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #StatusLabel.Text}"/>
     </Grid>
-    <TextBox Grid.Row="5" x:Name="ResultBox" Text="{Binding Text,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-             PlaceholderText="Здесь появится распознанная речь" Padding="14" FontSize="17" CornerRadius="10"
-             TextWrapping="Wrap" VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-    <StackPanel Grid.Row="6" Spacing="10">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <Button x:Name="ClearButton" IsEnabled="{Binding HasHistory}" Content="{Binding ClearLabel}"/>
-        <StackPanel x:Name="TextActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding HasText}">
-          <Button x:Name="SaveButton" Content="Сохранить TXT"/>
-          <Button x:Name="CopyButton" Content="Копировать"/>
-        </StackPanel>
+    <!-- Раскрытая часть: расшифровка, выбор устройств и действия. -->
+    <StackPanel x:Name="Details" Spacing="10" IsVisible="False">
+      <TextBox x:Name="ResultBox" Margin="12,0" Height="200" Text="{Binding Text,Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+               PlaceholderText="Здесь появится распознанная речь" Padding="8" FontSize="14"
+               TextWrapping="Wrap" VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+      <Grid Margin="12,0" ColumnDefinitions="*,*" ColumnSpacing="8">
+        <ComboBox x:Name="DeviceCombo" AutomationProperties.Name="Микрофон" PlaceholderText="Нет доступных микрофонов" ToolTip.Tip="{Binding #DeviceCombo.SelectedItem}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object">
+            <TextBlock Text="{Binding .}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <ComboBox x:Name="ModelCombo" Grid.Column="1" AutomationProperties.Name="Модель распознавания"
+                  ToolTip.Tip="{Binding #ModelCombo.SelectedItem}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object">
+            <TextBlock Text="{Binding .}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
       </Grid>
-      <TextBlock x:Name="StatusLabel" Classes="note" MinHeight="32"/>
+      <Grid Margin="12,0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+        <CheckBox x:Name="TermsCheck" Content="Словарь терминов"/>
+        <CheckBox x:Name="ContextCheck" Grid.Column="1" Content="Контекст" ToolTip.Tip="Уточнять слова по соседним словам и вариантам распознавания"/>
+        <Button x:Name="OpenTermsButton" Grid.Column="3" Content="Словарь…" ToolTip.Tip="Открыть личный словарь"/>
+      </Grid>
+      <Border Background="{DynamicResource Swiss.Bar}" BorderBrush="{DynamicResource Swiss.Line}" BorderThickness="0,1,0,0" Padding="12,8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <Button x:Name="ClearButton" IsEnabled="{Binding HasHistory}" Content="{Binding ClearLabel}"/>
+          <StackPanel x:Name="TextActions" Grid.Column="2" Orientation="Horizontal" IsEnabled="{Binding HasText}">
+            <Button x:Name="SaveButton" Content="Сохранить TXT"/>
+          </StackPanel>
+          <Button x:Name="Preferences" Classes="icon" Grid.Column="3" ToolTip.Tip="Настройки" AutomationProperties.Name="Настройки">
+            <PathIcon Width="16" Height="16" Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/>
+            <Button.Flyout>
+              <Flyout><StackPanel Spacing="6" MinWidth="200">
+                <CheckBox x:Name="ThemeCheck" Content="Тёмная тема"/>
+                <CheckBox x:Name="StartupCheck" Content="Запускать при входе"/>
+                <Separator/>
+                <TextBlock x:Name="PackStatus" Classes="note" MaxWidth="265"/>
+              </StackPanel></Flyout>
+            </Button.Flyout>
+          </Button>
+        </Grid>
+      </Border>
     </StackPanel>
-  </Grid>
+  </StackPanel>
 </Window>
