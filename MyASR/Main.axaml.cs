@@ -37,7 +37,8 @@ public partial class Main : Window
     private ModelDescriptor selectedModel;
     private bool modelReady, preparing = true, closeRequested, closed;
     private bool hotkeyRegistered;
-    private bool placed;
+    private int? anchorBottom;
+    private double chromeHeight;
     private bool suppressSelection;
     private Task? stopping;
     private readonly TranscriptViewModel transcript = new();
@@ -77,8 +78,9 @@ public partial class Main : Window
                 var frame = PixelSize.FromSize(FrameSize ?? ClientSize, screen.Scaling);
                 var gap = (int)(12 * screen.Scaling);
                 Position = new PixelPoint(screen.WorkingArea.Right - frame.Width - gap, screen.WorkingArea.Bottom - frame.Height - gap);
+                chromeHeight = (FrameSize ?? ClientSize).Height - ClientSize.Height;
+                anchorBottom = screen.WorkingArea.Bottom - gap;
             }
-            placed = true;
             if (OperatingSystem.IsWindows()) Win32Properties.AddWndProcHookCallback(this, WindowMessage);
             if (hotkeys is MacHotkeys mac) mac.Pressed += ToggleRecording;
             hotkeyRegistered = this.settings.GlobalHotkey && hotkeys.Register(TryGetPlatformHandle()?.Handle ?? 0,
@@ -87,11 +89,18 @@ public partial class Main : Window
             UpdateControls();
         };
         // При раскрытии и сжатии нижний край окна остаётся на месте: окно растёт вверх.
+        // Высота считается от новой клиентской области: FrameSize и разница размеров в событии запаздывают.
         SizeChanged += (_, e) =>
         {
-            if (!placed || !e.HeightChanged || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
-            var y = Position.Y - (int)Math.Round((e.NewSize.Height - e.PreviousSize.Height) * screen.Scaling);
+            if (anchorBottom is not { } bottom || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
+            var y = bottom - (int)Math.Round((e.NewSize.Height + chromeHeight) * screen.Scaling);
             Position = Position.WithY(Math.Max(y, screen.WorkingArea.Y));
+        };
+        // Пользователь перетащил окно — запоминаем новый нижний край.
+        PositionChanged += (_, e) =>
+        {
+            if (anchorBottom is not null)
+                anchorBottom = e.Point.Y + (int)Math.Round((ClientSize.Height + chromeHeight) * (Screens.ScreenFromWindow(this)?.Scaling ?? 1));
         };
         Closing += OnClosing;
         Closed += (_, _) => Cleanup();
