@@ -10,7 +10,7 @@ from pathlib import Path
 from fetch_eval import BASE
 
 MODELS = BASE / "models"
-VERSION = "1.1"
+VERSION = "1.2"
 
 
 def publish(rid, *, mac_aot=False):
