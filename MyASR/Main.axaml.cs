@@ -37,6 +37,7 @@ public partial class Main : Window
     private ModelDescriptor selectedModel;
     private bool modelReady, preparing = true, closeRequested, closed;
     private bool hotkeyRegistered;
+    private bool placed;
     private bool suppressSelection;
     private Task? stopping;
     private readonly TranscriptViewModel transcript = new();
@@ -70,12 +71,27 @@ public partial class Main : Window
 
         Opened += (_, _) =>
         {
+            // Окно встаёт у часов: правый нижний угол рабочей области, отступ 12.
+            if (Screens.Primary is { } screen)
+            {
+                var frame = PixelSize.FromSize(FrameSize ?? ClientSize, screen.Scaling);
+                var gap = (int)(12 * screen.Scaling);
+                Position = new PixelPoint(screen.WorkingArea.Right - frame.Width - gap, screen.WorkingArea.Bottom - frame.Height - gap);
+            }
+            placed = true;
             if (OperatingSystem.IsWindows()) Win32Properties.AddWndProcHookCallback(this, WindowMessage);
             if (hotkeys is MacHotkeys mac) mac.Pressed += ToggleRecording;
             hotkeyRegistered = this.settings.GlobalHotkey && hotkeys.Register(TryGetPlatformHandle()?.Handle ?? 0,
                 HotkeyId, _hotkeyMod | 0x4000, _hotkeyVk);
             HotkeyHint.Text = hotkeyRegistered ? this.settings.Hotkey : "";
             UpdateControls();
+        };
+        // При раскрытии и сжатии нижний край окна остаётся на месте: окно растёт вверх.
+        SizeChanged += (_, e) =>
+        {
+            if (!placed || !e.HeightChanged || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
+            var y = Position.Y - (int)Math.Round((e.NewSize.Height - e.PreviousSize.Height) * screen.Scaling);
+            Position = Position.WithY(Math.Max(y, screen.WorkingArea.Y));
         };
         Closing += OnClosing;
         Closed += (_, _) => Cleanup();
