@@ -39,6 +39,7 @@ public partial class Main : Window
     private bool hotkeyRegistered;
     private int? anchorBottom;
     private double chromeHeight;
+    private PixelPoint? ownPosition;
     private bool suppressSelection;
     private Task? stopping;
     private readonly TranscriptViewModel transcript = new();
@@ -75,8 +76,8 @@ public partial class Main : Window
             // Окно встаёт у часов: правый нижний угол рабочей области, отступ 12.
             if (Screens.Primary is { } screen)
             {
-                var frame = PixelSize.FromSize(FrameSize ?? ClientSize, screen.Scaling);
-                var gap = (int)(12 * screen.Scaling);
+                var frame = PixelSize.FromSize(FrameSize ?? ClientSize, DesktopScaling);
+                var gap = (int)(12 * DesktopScaling);
                 Position = new PixelPoint(screen.WorkingArea.Right - frame.Width - gap, screen.WorkingArea.Bottom - frame.Height - gap);
                 chromeHeight = (FrameSize ?? ClientSize).Height - ClientSize.Height;
                 anchorBottom = screen.WorkingArea.Bottom - gap;
@@ -93,14 +94,17 @@ public partial class Main : Window
         SizeChanged += (_, e) =>
         {
             if (anchorBottom is not { } bottom || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen) return;
-            var y = bottom - (int)Math.Round((e.NewSize.Height + chromeHeight) * screen.Scaling);
-            Position = Position.WithY(Math.Max(y, screen.WorkingArea.Y));
+            var y = bottom - (int)Math.Round((e.NewSize.Height + chromeHeight) * DesktopScaling);
+            var target = Position.WithY(Math.Max(y, screen.WorkingArea.Y));
+            ownPosition = target;
+            Position = target;
         };
-        // Пользователь перетащил окно — запоминаем новый нижний край.
+        // Пользователь перетащил окно — запоминаем новый нижний край. Собственный сдвиг при раскрытии
+        // и сворачивание окна якорь не меняют.
         PositionChanged += (_, e) =>
         {
-            if (anchorBottom is not null)
-                anchorBottom = e.Point.Y + (int)Math.Round((ClientSize.Height + chromeHeight) * (Screens.ScreenFromWindow(this)?.Scaling ?? 1));
+            if (anchorBottom is not null && e.Point != ownPosition && WindowState != WindowState.Minimized)
+                anchorBottom = e.Point.Y + (int)Math.Round((ClientSize.Height + chromeHeight) * DesktopScaling);
         };
         Closing += OnClosing;
         Closed += (_, _) => Cleanup();

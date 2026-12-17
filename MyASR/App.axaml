@@ -28,7 +28,10 @@
           <SolidColorBrush x:Key="ButtonForeground" Color="#151F2E"/>
           <SolidColorBrush x:Key="AccentButtonBackground" Color="#0065CE"/>
           <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#005DC1"/>
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#005DC1"/>
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF"/>
           <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF"/>
           <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#E2EAF6"/>
           <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#788497"/>
@@ -69,7 +72,10 @@
           <SolidColorBrush x:Key="ButtonForeground" Color="#F5F8FF"/>
           <SolidColorBrush x:Key="AccentButtonBackground" Color="#49A3E6"/>
           <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#6FBEFF"/>
+          <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#6FBEFF"/>
           <SolidColorBrush x:Key="AccentButtonForeground" Color="#111C26"/>
+          <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#111C26"/>
+          <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#111C26"/>
           <SolidColorBrush x:Key="ComboBoxBackground" Color="#2D343B"/>
           <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#505969"/>
           <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#9FAAB9"/>
