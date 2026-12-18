@@ -35,7 +35,7 @@ python tools/publish_desktop.py
 open build/osx-arm64/MyASR.app
 ```
 
-По умолчанию скрипт создаёт обычные автономные Release-сборки без Native AOT. Для выпуска Native AOT на Mac с Apple Silicon используется отдельная команда `python tools/publish_desktop.py --mac-aot`. Она собирает только macOS и записывает приложение и ZIP в `build/osx-arm64-aot/`. Первый аргумент `osx-arm64` или `win-x64` ограничивает сборку одной платформой. Подпись Mac локальная, без нотариального заверения Apple. Для разработки на Windows можно запустить `dotnet run --project MyASR -c Release`. Утилита `tools/AsrEval` использует общее с приложением ядро `MyASR.Core`.
+По умолчанию скрипт создаёт обычные автономные Release-сборки без Native AOT. Выпуски собираются в Native AOT командой `python tools/publish_desktop.py --aot` на той системе, для которой предназначены: на Mac с Apple Silicon приложение и ZIP попадают в `build/osx-arm64-aot/`, на Windows x64 — в `build/win-x64-aot/`. Первый аргумент `osx-arm64` или `win-x64` ограничивает сборку одной платформой. Подпись Mac локальная, без нотариального заверения Apple. Для разработки на Windows можно запустить `dotnet run --project MyASR -c Release`. Утилита `tools/AsrEval` использует общее с приложением ядро `MyASR.Core`.
 
 [Результаты и методика](docs/asr-quality-ru.md) · [Таблица метрик JSON](docs/benchmark-ru.json) · [Предыдущий эксперимент с v3](docs/asr-quality-v3-ru.md)
 

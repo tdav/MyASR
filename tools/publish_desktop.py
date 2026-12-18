@@ -1,4 +1,4 @@
-"""Publish local Release builds. Run on Apple Silicon with the .NET 11 SDK and Xcode command line tools."""
+"""Publish local Release builds. Native AOT (--aot) is built only on the system it targets."""
 
 import platform
 import plistlib
@@ -10,15 +10,19 @@ from pathlib import Path
 from fetch_eval import BASE
 
 MODELS = BASE / "models"
-VERSION = "1.2"
+VERSION = "1.3"
+# Native AOT не кросс-компилируется: собираем только под систему, на которой запущен скрипт.
+HOST = (
+    "osx-arm64"
+    if sys.platform == "darwin" and platform.machine() == "arm64"
+    else "win-x64" if sys.platform == "win32" else None
+)
 
 
-def publish(rid, *, mac_aot=False):
-    if mac_aot and (
-        rid != "osx-arm64" or sys.platform != "darwin" or platform.machine() != "arm64"
-    ):
-        raise SystemExit("Run --mac-aot on Apple Silicon")
-    path = Path("build") / (rid + "-aot" if mac_aot else rid)
+def publish(rid, *, aot=False):
+    if aot and rid != HOST:
+        raise SystemExit(f"Native AOT for {rid} must be built on that system")
+    path = Path("build") / (rid + "-aot" if aot else rid)
     target = path / "MyASR.app/Contents/MacOS" if rid == "osx-arm64" else path / "MyASR"
     if (
         not (MODELS / "context/usage.sqlite").is_file()
@@ -36,10 +40,10 @@ def publish(rid, *, mac_aot=False):
             "Release",
             "--self-contained",
             "true",
-            f"-p:PublishAot={str(mac_aot).lower()}",
+            f"-p:PublishAot={str(aot).lower()}",
             *(
                 ["-p:DebugType=None", "-p:StripSymbols=true", f"-p:Version={VERSION}.0"]
-                if mac_aot
+                if aot
                 else []
             ),
             "-o",
@@ -58,7 +62,7 @@ def publish(rid, *, mac_aot=False):
     if rid == "osx-arm64":
         # Keep the native debug symbols outside the signed application bundle.
         symbols = target / "MyASR.dSYM"
-        if mac_aot and symbols.is_dir():
+        if aot and symbols.is_dir():
             shutil.copytree(symbols, path / symbols.name, dirs_exist_ok=True)
             shutil.rmtree(symbols)
         app = target.parent.parent
@@ -93,14 +97,17 @@ def publish(rid, *, mac_aot=False):
             check=True,
         )
     else:
+        # Отладочные символы Skia и HarfBuzz весят больше самого приложения.
+        for symbols in target.glob("*.pdb"):
+            symbols.unlink()
         shutil.make_archive(
             str(path / "MyASR-Windows-x64"), "zip", target.parent, target.name
         )
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--mac-aot"]:
-        publish("osx-arm64", mac_aot=True)
+    if sys.argv[1:] in (["--aot"], ["--mac-aot"]):
+        publish(HOST, aot=True)
         sys.exit(0)
     for arch in sys.argv[1:] or ["osx-arm64", "win-x64"]:
         if arch not in ["osx-arm64", "win-x64"]:
