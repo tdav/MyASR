@@ -118,6 +118,12 @@ public partial class Main : Window
         ClearButton.Click += (_, _) => { transcript.Clear(); UpdateControls(); };
         Details.IsVisible = this.settings.Expanded;
         ExpandGlyph.RenderTransform = new RotateTransform(this.settings.Expanded ? 180 : 0);
+        CloseButton.Click += (_, _) => Close();
+        // Шапки нет — окно двигают, потянув за свободное место.
+        PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
+        };
         ExpandButton.Click += (_, _) =>
         {
             this.settings.Expanded = Details.IsVisible = !Details.IsVisible;

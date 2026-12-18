@@ -1,9 +1,11 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:MyASR" x:Class="MyASR.Main" x:DataType="local:TranscriptViewModel"
-        Title="MyASR" Width="400" SizeToContent="Height" CanResize="False" WindowStartupLocation="Manual">
+        Title="MyASR" Width="400" SizeToContent="Height" CanResize="False" WindowStartupLocation="Manual" WindowDecorations="None">
+  <!-- Системной шапки нет: рамку рисуем сами, окно таскают за свободное место пульта. -->
+  <Border BorderBrush="{DynamicResource Swiss.Edge}" BorderThickness="1">
   <StackPanel>
     <!-- Пульт: виден всегда. -->
-    <Grid Margin="12" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+    <Grid Margin="12" ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
       <Button x:Name="RecordButton" Classes="accent round" IsEnabled="False">
         <PathIcon x:Name="RecordGlyph" Width="20" Height="20"/>
         <ToolTip.Tip>
@@ -26,7 +28,11 @@
               ToolTip.Tip="Расшифровка и настройки" AutomationProperties.Name="Показать расшифровку и настройки">
         <PathIcon x:Name="ExpandGlyph" Width="14" Height="14" Data="M3 6L10 13L17 6L18.5 7.5L10 16L1.5 7.5Z"/>
       </Button>
-      <TextBlock x:Name="StatusLabel" Classes="note" Grid.Row="1" Grid.ColumnSpan="4" TextWrapping="NoWrap"
+      <Button x:Name="CloseButton" Classes="icon" Grid.Column="4" Foreground="#E5484D"
+              ToolTip.Tip="Закрыть" AutomationProperties.Name="Закрыть">
+        <PathIcon Width="12" Height="12" Data="M2 3.5L3.5 2L10 8.5L16.5 2L18 3.5L11.5 10L18 16.5L16.5 18L10 11.5L3.5 18L2 16.5L8.5 10Z"/>
+      </Button>
+      <TextBlock x:Name="StatusLabel" Classes="note" Grid.Row="1" Grid.ColumnSpan="5" TextWrapping="NoWrap"
                  TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #StatusLabel.Text}"/>
     </Grid>
     <!-- Раскрытая часть: расшифровка, выбор устройств и действия. -->
@@ -73,4 +79,5 @@
       </Border>
     </StackPanel>
   </StackPanel>
+  </Border>
 </Window>
